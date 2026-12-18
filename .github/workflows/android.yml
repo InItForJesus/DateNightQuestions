@@ -31,6 +31,13 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
+      - name: Upload database schemas
+        uses: actions/upload-artifact@v7
+        with:
+          name: room-schemas
+          path: app/schemas
+          if-no-files-found: ignore
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v7

@@ -1,5 +1,8 @@
 package com.initforjesus.datenightquestions.data
 
+import com.initforjesus.datenightquestions.data.db.CategoryEntity
+import com.initforjesus.datenightquestions.data.db.QuestionEntity
+import com.initforjesus.datenightquestions.data.db.SourceEntity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -31,32 +34,36 @@ data class CategoryQuestions(
     @SerialName("questions") val questions: List<String> = emptyList(),
 )
 
-/** One question ready to show, with its category and source resolved. */
-data class Question(
-    val text: String,
-    val category: String,
-    val sourceName: String,
-    val sourceUrl: String?,
-)
-
 private val packJson = Json { ignoreUnknownKeys = true }
 
 fun parseQuestionPack(json: String): QuestionPack = packJson.decodeFromString(json)
 
+/** The rows a pack adds to the database. */
+data class PackSeed(
+    val sources: List<SourceEntity>,
+    val categories: List<CategoryEntity>,
+    val questions: List<QuestionEntity>,
+)
+
 /**
- * Flattens a pack into a list of questions. Blank questions and exact duplicates are dropped,
- * and a source that isn't listed in [QuestionPack.sources] falls back to its ID as its name.
+ * Turns a pack into database rows. Blank questions and exact duplicates are dropped, a source
+ * that isn't listed in [QuestionPack.sources] falls back to its ID as its name, and every
+ * category a question uses is created even if [QuestionPack.categories] leaves it out.
  */
-fun QuestionPack.toQuestions(): List<Question> {
-    val sourcesById = sources.associateBy { it.id }
-    return data.flatMap { source ->
-        val info = sourcesById[source.sourceId]
-        val name = info?.name?.takeIf { it.isNotBlank() } ?: source.sourceId
+fun QuestionPack.toSeed(): PackSeed {
+    val listed = sources.associateBy { it.id }
+    val sourceRows = (sources.map { it.id } + data.map { it.sourceId }).distinct().map { id ->
+        val info = listed[id]
+        SourceEntity(id = id, name = info?.name?.takeIf { it.isNotBlank() } ?: id, url = info?.url)
+    }
+    val questionRows = data.flatMap { source ->
         source.categories.flatMap { category ->
             category.questions
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-                .map { Question(it, category.category, name, info?.url) }
+                .map { QuestionEntity(text = it, category = category.category, sourceId = source.sourceId) }
         }
     }.distinctBy { it.text }
+    val categoryRows = (categories + questionRows.map { it.category }).distinct().map { CategoryEntity(it) }
+    return PackSeed(sourceRows, categoryRows, questionRows)
 }

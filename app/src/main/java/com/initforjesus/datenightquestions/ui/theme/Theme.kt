@@ -3,6 +3,7 @@ package com.initforjesus.datenightquestions.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -10,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 
 // A warm rose and wine palette, used when the phone doesn't offer wallpaper-based colors.
 private val LightColors = lightColorScheme(
@@ -36,6 +38,15 @@ private val DarkColors = darkColorScheme(
     surface = Color(0xFF1A1111),
 )
 
+// Questions and headings use a serif face for a warmer, less "app-like" feel.
+private val AppTypography = Typography().run {
+    copy(
+        displaySmall = displaySmall.copy(fontFamily = FontFamily.Serif),
+        headlineMedium = headlineMedium.copy(fontFamily = FontFamily.Serif),
+        headlineSmall = headlineSmall.copy(fontFamily = FontFamily.Serif),
+    )
+}
+
 @Composable
 fun DateNightTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -50,5 +61,5 @@ fun DateNightTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
 }

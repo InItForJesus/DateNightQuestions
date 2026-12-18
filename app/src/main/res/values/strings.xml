@@ -2,9 +2,21 @@
     <string name="app_name">Date Night Questions</string>
     <string name="home_tagline">Questions to start a conversation</string>
     <string name="draw_question">Draw a question</string>
+    <string name="answered_label">answered</string>
+    <plurals name="questions_label">
+        <item quantity="one">question</item>
+        <item quantity="other">questions</item>
+    </plurals>
     <string name="next_question">Next question</string>
-    <string name="questions_available">%1$d questions available</string>
+    <string name="answered">Answered</string>
+    <string name="answered_saved">Saved</string>
+    <string name="last_answered">Last answered %1$s</string>
     <string name="source_label">Source: %1$s</string>
-    <string name="loading">Loading questions…</string>
+    <string name="back">Back</string>
+    <string name="no_questions">There are no questions yet.</string>
     <string name="load_error">The questions couldn\'t be loaded.</string>
+    <string name="leave_title">Leave this question?</string>
+    <string name="leave_message">You haven\'t marked it answered.</string>
+    <string name="leave_confirm">Leave</string>
+    <string name="leave_stay">Stay</string>
 </resources>

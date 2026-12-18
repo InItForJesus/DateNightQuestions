@@ -8,7 +8,9 @@ import org.junit.Test
 
 class QuestionPickerTest {
 
-    private fun q(text: String) = Question(text, "General", "Source", null)
+    private var nextId = 1L
+
+    private fun q(text: String) = Question(nextId++, text, "General", "Source", null, null)
 
     @Test
     fun emptyListGivesNull() {
