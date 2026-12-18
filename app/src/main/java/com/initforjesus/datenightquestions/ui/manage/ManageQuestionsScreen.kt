@@ -150,7 +150,6 @@ private fun QuestionRow(
     onDelete: (() -> Unit)? = null,
 ) {
     ListItem(
-        headlineContent = { Text(question.text, maxLines = 3, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(question.category) },
         trailingContent = if (onEdit != null && onDelete != null) {
             {
@@ -166,7 +165,9 @@ private fun QuestionRow(
         } else {
             null
         },
-    )
+    ) {
+        Text(question.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Preview(showBackground = true)

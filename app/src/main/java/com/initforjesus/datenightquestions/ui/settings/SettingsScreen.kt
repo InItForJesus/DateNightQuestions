@@ -146,10 +146,11 @@ private fun SectionHeader(@StringRes text: Int) {
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-    )
+    ) {
+        Text(label)
+    }
 }
 
 @Composable
@@ -161,7 +162,6 @@ private fun SwitchRow(
     enabled: Boolean = true,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = { Text(description) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         modifier = Modifier.toggleable(
@@ -170,7 +170,9 @@ private fun SwitchRow(
             role = Role.Switch,
             onValueChange = onCheckedChange,
         ),
-    )
+    ) {
+        Text(title)
+    }
 }
 
 @Preview(showBackground = true)
