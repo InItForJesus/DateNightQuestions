@@ -6,7 +6,7 @@
       "sourceURL":"https://theromanticvineyard.com/"
     }
   ],
-  "allowedCatagories":[
+  "allowedCategories":[
     "General",
     "Faith",
     "Childhood",
@@ -15,9 +15,9 @@
   "data":[
     {
       "sourceID":"TheRomanticVineyard",
-      "catagories":[
+      "categories":[
         {
-          "catagory": "General",
+          "category": "General",
           "questions": [
             "What do I do that makes you smile?",
             "What is your favorite time of day and why?",
@@ -95,7 +95,7 @@
           ]
         },
         {
-          "catagory": "Childhood",
+          "category": "Childhood",
           "questions": [
             "Who has been the kindest to you in your life?",
             "Can you recall visiting your parents’ workplace and if so, describe it and how you felt when you went there?",
@@ -109,7 +109,7 @@
           ]
         },
         {
-          "catagory": "Intimate",
+          "category": "Intimate",
           "questions": [
             "Tell me your favorite part of my body and I’ll tell you my favorite of yours!",
             "When and/or where was the memorable time we’ve made love?",
@@ -117,7 +117,7 @@
           ]
         },
         {
-          "catagory": "Faith",
+          "category": "Faith",
           "questions": [
             "What part of the Bible do you read most often? Why?",
             "How can I pray for you?",
