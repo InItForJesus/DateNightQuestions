@@ -10,7 +10,7 @@ build tools that shows the 94 built-in starter questions. Later phases add the d
 
 - Android Studio (latest stable)
 - JDK 17 or newer
-- Android SDK platform 36
+- Android SDK platform 37.2 (the build compiles against it; it targets Android 16, API 36)
 
 ## Build and run
 

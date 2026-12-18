@@ -6,7 +6,13 @@ plugins {
 
 android {
     namespace = "com.initforjesus.datenightquestions"
-    compileSdk = 36
+    // Compose 1.13 libraries need compileSdk 37.1 or newer. targetSdk stays at 36,
+    // which is what Google Play requires.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.initforjesus.datenightquestions"
