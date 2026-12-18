@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.androidx.room)
 }
 
+fun signingValue(name: String): String? =
+    providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull
+
 android {
     namespace = "com.initforjesus.datenightquestions"
     // Compose 1.13 libraries need compileSdk 37.1 or newer. targetSdk stays at 36,
@@ -20,12 +23,27 @@ android {
         applicationId = "com.initforjesus.datenightquestions"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.4.0"
+        versionCode = 7
+        versionName = "3.0.0"
+    }
+
+    // Release signing reads the upload key from environment variables or Gradle
+    // properties, so no secrets live in the repository. See docs/RELEASE.md.
+    val keystorePath = signingValue("DNQ_KEYSTORE_PATH")
+    val releaseSigning = if (keystorePath != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystorePath)
+            storePassword = signingValue("DNQ_KEYSTORE_PASSWORD")
+            keyAlias = signingValue("DNQ_KEY_ALIAS")
+            keyPassword = signingValue("DNQ_KEY_PASSWORD")
+        }
+    } else {
+        null
     }
 
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

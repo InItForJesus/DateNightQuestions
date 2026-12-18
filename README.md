@@ -2,7 +2,7 @@
 
 An Android app that shows a random conversation question for couples, with its category and source.
 
-The app is being rebuilt in Kotlin and Jetpack Compose. Phase 5 is in place:
+Version 3.0 is a full rebuild in Kotlin and Jetpack Compose:
 
 - Questions live in a Room database seeded from the 94 built-in starter questions on first launch.
 - Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
@@ -12,14 +12,17 @@ The app is being rebuilt in Kotlin and Jetpack Compose. Phase 5 is in place:
 - Settings for repeats, skip weighting, light or dark theme and wallpaper colors; an About screen.
 - Choose which categories to draw from on the home screen, or draw from favorites only.
 - Heart a question to favorite it, share it as text, and swipe the card right (answered) or
-  left (skip).
+  left (skip). While dragging, the card tints and shows a check or arrow badge, and the phone
+  vibrates when letting go will count. Until the first swipe, the card wiggles once and a hint
+  line explains the gesture.
 - History lists answered questions with their dates and can be cleared.
-
 - Import and export question packs (JSON, same format as below) from Manage questions.
 - An optional weekly date-night reminder, set in Settings.
 - Questions, history and settings are included in Android backup and device-to-device transfer.
 
-The last phase covers release: store listing, screenshots and Play submission.
+Releasing to Google Play is covered in [docs/RELEASE.md](docs/RELEASE.md), with the store
+listing text, graphics and data safety answers in [docs/store](docs/store/LISTING.md) and the
+privacy policy in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Requirements
 
@@ -37,7 +40,8 @@ Open the project folder in Android Studio and press Run, or use the command line
 ./gradlew lintDebug            # runs Android lint
 ```
 
-GitHub Actions runs all three on every pull request and uploads the debug APK as a build artifact.
+GitHub Actions runs all three, plus an unsigned release bundle build, on every pull request and
+uploads the debug APK as a build artifact. Pushing a `v*` tag builds a signed bundle for Play.
 
 ## Project layout
 
@@ -49,6 +53,8 @@ GitHub Actions runs all three on every pull request and uploads the debug APK as
 | `app/src/main/java/.../ui` | Compose screens (home, question, history, manage, settings, about), view models, navigation and theme |
 | `app/schemas` | Exported Room database schemas, one file per database version |
 | `app/src/main/java/.../reminder` | Weekly reminder: scheduling with WorkManager and the notification |
+| `app/src/main/res/drawable/ic_launcher_*.xml` | Adaptive launcher icon (background, foreground and themed monochrome layer) |
+| `docs/store` | Play Store icon, feature graphic and listing text |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 
 ## Question pack format

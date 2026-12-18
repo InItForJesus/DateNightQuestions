@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon layer (Android 13+). Only alpha is used: the back bubble is half
+     transparent and the heart is cut out of the front bubble. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#FF000000"
+        android:pathData="M40,32H60A10,10 0 0 1 70,42V52A10,10 0 0 1 60,62H42L34,69L35,61.5A10,10 0 0 1 30,52V42A10,10 0 0 1 40,32Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M50,44H70A10,10 0 0 1 80,54V64A10,10 0 0 1 75,72.6L74,78L68,74H50A10,10 0 0 1 40,64V54A10,10 0 0 1 50,44Z M60,66C60,66 52,61 52,55.5C52,52.8 54,51 56.3,51C58,51 59.3,52 60,53.3C60.7,52 62,51 63.7,51C66,51 68,52.8 68,55.5C68,61 60,66 60,66Z" />
+</vector>

@@ -25,6 +25,9 @@ jobs:
       - name: Build, unit test and lint
         run: ./gradlew assembleDebug testDebugUnitTest lintDebug
 
+      - name: Build release bundle (unsigned, checks R8 shrinking)
+        run: ./gradlew bundleRelease
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:

@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -29,6 +34,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,8 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +66,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What the question screen can do. */
@@ -67,6 +76,8 @@ data class QuestionActions(
     /** A swipe right: mark answered and go straight to the next question. */
     val onAnswerAndNext: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
+    /** Called after either swipe, once the card has flown off. */
+    val onSwiped: () -> Unit = {},
     val onLeave: () -> Unit = {},
 )
 
@@ -83,6 +94,7 @@ fun QuestionRoute(
             onSkip = viewModel::skip,
             onAnswerAndNext = viewModel::answerAndNext,
             onToggleFavorite = viewModel::toggleFavorite,
+            onSwiped = viewModel::swiped,
             onLeave = onLeave,
         ),
     )
@@ -148,7 +160,12 @@ fun QuestionScreen(state: QuestionUiState, actions: QuestionActions) {
                     text = stringResource(R.string.no_matching_questions),
                     textAlign = TextAlign.Center,
                 )
-                else -> QuestionContent(state.question, state.isAnswered, actions)
+                else -> QuestionContent(
+                    question = state.question,
+                    isAnswered = state.isAnswered,
+                    showSwipeHints = state.showSwipeHints,
+                    actions = actions,
+                )
             }
         }
     }
@@ -163,26 +180,43 @@ private fun shareQuestion(context: Context, question: Question) {
 }
 
 @Composable
-private fun QuestionContent(question: Question, isAnswered: Boolean, actions: QuestionActions) {
+private fun QuestionContent(
+    question: Question,
+    isAnswered: Boolean,
+    showSwipeHints: Boolean,
+    actions: QuestionActions,
+) {
+    // Until the user has swiped once, the first card wiggles to show it can move.
+    var wiggled by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SwipeableCard(
             key = question.id,
-            onSwipeLeft = actions.onSkip,
-            onSwipeRight = actions.onAnswerAndNext,
+            onSwipeLeft = {
+                actions.onSkip()
+                actions.onSwiped()
+            },
+            onSwipeRight = {
+                actions.onAnswerAndNext()
+                actions.onSwiped()
+            },
+            wiggle = showSwipeHints && !wiggled,
+            onWiggled = { wiggled = true },
             modifier = Modifier.weight(1f),
         ) { swipeProgress ->
             QuestionCard(question, swipeProgress, actions.onToggleFavorite)
         }
-        Text(
-            text = stringResource(R.string.swipe_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (showSwipeHints) {
+            Text(
+                text = stringResource(R.string.swipe_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(
                 onClick = actions.onSkip,
@@ -207,12 +241,17 @@ private fun QuestionContent(question: Question, isAnswered: Boolean, actions: Qu
  * A card that can be dragged sideways. Dragging past a third of its width and letting go flies it
  * off screen and calls [onSwipeLeft] or [onSwipeRight]; a shorter drag springs back. [content]
  * gets the drag as a fraction from -1 (left) to 1 (right). A new [key] starts a fresh card.
+ * The phone gives a short vibration when the drag crosses the point where letting go counts.
+ * When [wiggle] is true the card nudges left and right once to show that it can be swiped,
+ * then calls [onWiggled].
  */
 @Composable
 private fun SwipeableCard(
     key: Long,
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
+    wiggle: Boolean,
+    onWiggled: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (swipeProgress: Float) -> Unit,
 ) {
@@ -220,10 +259,27 @@ private fun SwipeableCard(
     val scope = rememberCoroutineScope()
     val swipeLeft by rememberUpdatedState(onSwipeLeft)
     val swipeRight by rememberUpdatedState(onSwipeRight)
+    val wiggled by rememberUpdatedState(onWiggled)
+    val haptics = LocalHapticFeedback.current
 
     BoxWithConstraints(modifier = modifier) {
         val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val threshold = width / 3
+
+        LaunchedEffect(key, wiggle) {
+            if (!wiggle) return@LaunchedEffect
+            delay(700)
+            val nudge = width * 0.15f
+            try {
+                offset.animateTo(-nudge, tween(durationMillis = 300))
+                offset.animateTo(nudge, tween(durationMillis = 500))
+                offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+            } finally {
+                // Also when a drag interrupts it: the user has found the card moves.
+                wiggled()
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -251,7 +307,12 @@ private fun SwipeableCard(
                         onDragCancel = { scope.launch { offset.animateTo(0f) } },
                     ) { change, dragAmount ->
                         change.consume()
-                        scope.launch { offset.snapTo(offset.value + dragAmount) }
+                        val before = offset.value
+                        val after = before + dragAmount
+                        if (abs(before) < threshold && abs(after) >= threshold) {
+                            haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        }
+                        scope.launch { offset.snapTo(after) }
                     }
                 },
         ) {
@@ -318,23 +379,51 @@ private fun QuestionCard(question: Question, swipeProgress: Float, onToggleFavor
     }
 }
 
-/** "Skip" or "Answered" fading in at the top of the card as it is dragged. */
+/**
+ * While the card is dragged, tints it (rose toward Answered, grey toward Skip) and fades in a
+ * badge with a check mark or an arrow that says what letting go will do.
+ */
 @Composable
 private fun SwipeLabel(swipeProgress: Float) {
     if (swipeProgress == 0f) return
     val answered = swipeProgress > 0
+    val strength = abs(swipeProgress)
+    val colors = MaterialTheme.colorScheme
+    val tint = if (answered) colors.primary else colors.outline
+    val badge = if (answered) colors.primary else colors.inverseSurface
+    val onBadge = if (answered) colors.onPrimary else colors.inverseOnSurface
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
-            .graphicsLayer { alpha = abs(swipeProgress) },
+            .background(tint.copy(alpha = 0.22f * strength))
+            .padding(20.dp),
         contentAlignment = if (answered) Alignment.TopStart else Alignment.TopEnd,
     ) {
-        Text(
-            text = stringResource(if (answered) R.string.answered else R.string.skip),
-            style = MaterialTheme.typography.titleLarge,
-            color = if (answered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-        )
+        Row(
+            modifier = Modifier
+                .graphicsLayer {
+                    alpha = strength
+                    val scale = 0.8f + 0.2f * strength
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = if (answered) -8f else 8f
+                }
+                .background(badge, RoundedCornerShape(50))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(if (answered) R.drawable.ic_check else R.drawable.ic_arrow_back),
+                contentDescription = null,
+                tint = onBadge,
+            )
+            Text(
+                text = stringResource(if (answered) R.string.answered else R.string.skip),
+                style = MaterialTheme.typography.titleMedium,
+                color = onBadge,
+            )
+        }
     }
 }
 
