@@ -37,6 +37,8 @@ data class AppSettings(
     val hiddenCategories: Set<String> = emptySet(),
     val favoritesOnly: Boolean = false,
     val reminder: ReminderSettings = ReminderSettings(),
+    /** True once the user has swiped a question card, so the swipe hints can stop. */
+    val hasSwiped: Boolean = false,
 ) {
     val pickRules: PickRules get() = PickRules(repeatRule.days, fewerSkipped)
     val filter: QuestionFilter get() = QuestionFilter(hiddenCategories, favoritesOnly)
@@ -58,6 +60,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 day = prefs[REMINDER_DAY].toEnum(defaults.reminder.day),
                 minuteOfDay = prefs[REMINDER_MINUTE] ?: defaults.reminder.minuteOfDay,
             ),
+            hasSwiped = prefs[HAS_SWIPED] ?: defaults.hasSwiped,
         )
     }
 
@@ -66,6 +69,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[THEME_MODE] = mode.name }
     suspend fun setWallpaperColors(on: Boolean) = dataStore.edit { it[WALLPAPER_COLORS] = on }
     suspend fun setFavoritesOnly(on: Boolean) = dataStore.edit { it[FAVORITES_ONLY] = on }
+    suspend fun setHasSwiped() = dataStore.edit { it[HAS_SWIPED] = true }
 
     suspend fun setReminderEnabled(on: Boolean) = dataStore.edit { it[REMINDER_ENABLED] = on }
     suspend fun setReminderDay(day: DayOfWeek) = dataStore.edit { it[REMINDER_DAY] = day.name }
@@ -89,6 +93,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_DAY = stringPreferencesKey("reminder_day")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val HAS_SWIPED = booleanPreferencesKey("has_swiped")
     }
 }
 

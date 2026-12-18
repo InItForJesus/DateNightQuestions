@@ -29,11 +29,13 @@ data class QuestionUiState(
     val question: Question? = null,
     /** True once the shown question has been marked answered on this screen. */
     val isAnswered: Boolean = false,
+    /** Whether to teach the swipe gesture: the user has never swiped a card. */
+    val showSwipeHints: Boolean = false,
 )
 
 class QuestionViewModel(
     private val repository: QuestionRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private var questions: List<Question> = emptyList()
@@ -48,7 +50,11 @@ class QuestionViewModel(
             _uiState.value = try {
                 questions = repository.getAllQuestions()
                 val firstSettings = settings.filterNotNull().first()
-                QuestionUiState(isLoading = false, question = pick(null, firstSettings))
+                QuestionUiState(
+                    isLoading = false,
+                    question = pick(null, firstSettings),
+                    showSwipeHints = !firstSettings.hasSwiped,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -98,6 +104,13 @@ class QuestionViewModel(
     fun answerAndNext() {
         markAnswered()
         nextQuestion()
+    }
+
+    /** A card was swiped away: the user has learned the gesture, so stop the hints. */
+    fun swiped() {
+        if (!_uiState.value.showSwipeHints) return
+        _uiState.update { it.copy(showSwipeHints = false) }
+        viewModelScope.launch { settingsRepository.setHasSwiped() }
     }
 
     fun toggleFavorite() {

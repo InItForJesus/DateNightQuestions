@@ -12,7 +12,9 @@ Version 3.0 is a full rebuild in Kotlin and Jetpack Compose:
 - Settings for repeats, skip weighting, light or dark theme and wallpaper colors; an About screen.
 - Choose which categories to draw from on the home screen, or draw from favorites only.
 - Heart a question to favorite it, share it as text, and swipe the card right (answered) or
-  left (skip).
+  left (skip). While dragging, the card tints and shows a check or arrow badge, and the phone
+  vibrates when letting go will count. Until the first swipe, the card wiggles once and a hint
+  line explains the gesture.
 - History lists answered questions with their dates and can be cleared.
 - Import and export question packs (JSON, same format as below) from Manage questions.
 - An optional weekly date-night reminder, set in Settings.
