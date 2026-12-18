@@ -31,6 +31,14 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
+      - name: Check database schema is committed
+        run: |
+          git add --intent-to-add app/schemas
+          if ! git diff --exit-code -- app/schemas; then
+            echo "::error::The Room schema changed. Commit the files under app/schemas shown above."
+            exit 1
+          fi
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v7

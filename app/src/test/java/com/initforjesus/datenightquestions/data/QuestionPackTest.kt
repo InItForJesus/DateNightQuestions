@@ -28,30 +28,38 @@ class QuestionPackTest {
     """.trimIndent()
 
     @Test
-    fun flattensQuestionsAndDropsBlanksAndDuplicates() {
-        val questions = parseQuestionPack(sample).toQuestions()
-        assertEquals(listOf("First?", "Second?", "Third?", "Fourth?"), questions.map { it.text })
-        assertEquals("Faith", questions[2].category)
-        assertEquals("Source One", questions[0].sourceName)
-        assertEquals("https://example.com/", questions[0].sourceUrl)
+    fun seedDropsBlankAndDuplicateQuestions() {
+        val seed = parseQuestionPack(sample).toSeed()
+        assertEquals(listOf("First?", "Second?", "Third?", "Fourth?"), seed.questions.map { it.text })
+        assertEquals("Faith", seed.questions[2].category)
+        assertEquals("S1", seed.questions[0].sourceId)
+        assertTrue(seed.questions.none { it.isCustom || it.lastAnsweredAt != null })
     }
 
     @Test
-    fun unlistedSourceFallsBackToItsId() {
-        val fourth = parseQuestionPack(sample).toQuestions().last()
-        assertEquals("Unlisted", fourth.sourceName)
-        assertNull(fourth.sourceUrl)
+    fun seedCreatesSourcesIncludingUnlistedOnes() {
+        val sources = parseQuestionPack(sample).toSeed().sources.associateBy { it.id }
+        assertEquals("Source One", sources.getValue("S1").name)
+        assertEquals("https://example.com/", sources.getValue("S1").url)
+        assertEquals("Unlisted", sources.getValue("Unlisted").name)
+        assertNull(sources.getValue("Unlisted").url)
+    }
+
+    @Test
+    fun seedCreatesEveryCategoryUsed() {
+        val pack = parseQuestionPack(sample).copy(categories = listOf("General"))
+        assertEquals(listOf("General", "Faith"), pack.toSeed().categories.map { it.name })
     }
 
     @Test
     fun starterPackLoadsAllCategories() {
         // Unit tests run with the module directory as the working directory.
         val json = File("src/main/assets/initialdata.json").readText()
-        val questions = parseQuestionPack(json).toQuestions()
-        assertTrue("expected the starter questions, got ${questions.size}", questions.size >= 90)
+        val seed = parseQuestionPack(json).toSeed()
+        assertTrue("expected the starter questions, got ${seed.questions.size}", seed.questions.size >= 90)
         assertEquals(
             setOf("General", "Faith", "Childhood", "Intimate"),
-            questions.map { it.category }.toSet(),
+            seed.categories.map { it.name }.toSet(),
         )
     }
 }

@@ -2,9 +2,10 @@
 
 An Android app that shows a random conversation question for couples, with its category and source.
 
-The app is being rebuilt in Kotlin and Jetpack Compose. This is phase 1: a fresh project on current
-build tools that shows the 94 built-in starter questions. Later phases add the database, skip and
-"answered" tracking, category filters, favorites, history and question management.
+The app is being rebuilt in Kotlin and Jetpack Compose. Phase 2 is in place: questions live in a
+Room database seeded from the 94 built-in starter questions on first launch, and a question can be
+marked answered. Later phases add skip, no-repeat rules, question management, category filters,
+favorites and history.
 
 ## Requirements
 
@@ -29,8 +30,10 @@ GitHub Actions runs all three on every pull request and uploads the debug APK as
 | Path | What it holds |
 | --- | --- |
 | `app/src/main/assets/initialdata.json` | Starter question pack: sources, categories and questions |
-| `app/src/main/java/.../data` | Question pack parsing, the question picker, loading |
-| `app/src/main/java/.../ui` | Compose screens, view model and theme |
+| `app/src/main/java/.../data` | Question pack parsing, the question picker, the repository |
+| `app/src/main/java/.../data/db` | Room database, tables and queries |
+| `app/src/main/java/.../ui` | Compose screens (home, question), view models, navigation and theme |
+| `app/schemas` | Exported Room database schemas, one file per database version |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 
 ## Question pack format
