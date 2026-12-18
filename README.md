@@ -2,10 +2,16 @@
 
 An Android app that shows a random conversation question for couples, with its category and source.
 
-The app is being rebuilt in Kotlin and Jetpack Compose. Phase 2 is in place: questions live in a
-Room database seeded from the 94 built-in starter questions on first launch, and a question can be
-marked answered. Later phases add skip, no-repeat rules, question management, category filters,
-favorites and history.
+The app is being rebuilt in Kotlin and Jetpack Compose. Phase 3 is in place:
+
+- Questions live in a Room database seeded from the 94 built-in starter questions on first launch.
+- Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
+  question has been used (or for 30 days, 90 days or a year, set in Settings), and often-skipped
+  questions come up less often.
+- Add, edit and delete your own questions under Manage questions.
+- Settings for repeats, skip weighting, light or dark theme and wallpaper colors; an About screen.
+
+Later phases add category filters, favorites, history and sharing.
 
 ## Requirements
 
@@ -30,9 +36,9 @@ GitHub Actions runs all three on every pull request and uploads the debug APK as
 | Path | What it holds |
 | --- | --- |
 | `app/src/main/assets/initialdata.json` | Starter question pack: sources, categories and questions |
-| `app/src/main/java/.../data` | Question pack parsing, the question picker, the repository |
+| `app/src/main/java/.../data` | Question pack parsing, the question picker, question and settings repositories |
 | `app/src/main/java/.../data/db` | Room database, tables and queries |
-| `app/src/main/java/.../ui` | Compose screens (home, question), view models, navigation and theme |
+| `app/src/main/java/.../ui` | Compose screens (home, question, manage, settings, about), view models, navigation and theme |
 | `app/schemas` | Exported Room database schemas, one file per database version |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 

@@ -1,6 +1,7 @@
 package com.initforjesus.datenightquestions.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,13 +15,23 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -31,18 +42,38 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.initforjesus.datenightquestions.R
 import com.initforjesus.datenightquestions.ui.theme.DateNightTheme
 
+/** Where the home screen's menu can take the user. */
+data class HomeMenuActions(
+    val onManageQuestions: () -> Unit = {},
+    val onSettings: () -> Unit = {},
+    val onAbout: () -> Unit = {},
+)
+
 @Composable
 fun HomeRoute(
     onDrawQuestion: () -> Unit,
+    menuActions: HomeMenuActions,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onDrawQuestion = onDrawQuestion)
+    HomeScreen(state = state, onDrawQuestion = onDrawQuestion, menuActions = menuActions)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: HomeUiState, onDrawQuestion: () -> Unit) {
-    Scaffold { innerPadding ->
+fun HomeScreen(
+    state: HomeUiState,
+    onDrawQuestion: () -> Unit,
+    menuActions: HomeMenuActions = HomeMenuActions(),
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                actions = { HomeMenu(menuActions) },
+            )
+        },
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -87,6 +118,34 @@ fun HomeScreen(state: HomeUiState, onDrawQuestion: () -> Unit) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeMenu(actions: HomeMenuActions) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.more_options),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf(
+                R.string.manage_questions to actions.onManageQuestions,
+                R.string.settings to actions.onSettings,
+                R.string.about to actions.onAbout,
+            ).forEach { (label, onClick) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
             }
         }
     }

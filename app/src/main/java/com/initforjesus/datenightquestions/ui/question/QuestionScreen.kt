@@ -17,12 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -37,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.initforjesus.datenightquestions.R
 import com.initforjesus.datenightquestions.data.Question
+import com.initforjesus.datenightquestions.ui.components.BackTopBar
 import com.initforjesus.datenightquestions.ui.theme.DateNightTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -61,17 +57,16 @@ fun QuestionRoute(
     QuestionScreen(
         state = state,
         onAnswered = viewModel::markAnswered,
-        onNext = viewModel::nextQuestion,
+        onSkip = viewModel::skip,
         onLeave = onLeave,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionScreen(
     state: QuestionUiState,
     onAnswered: () -> Unit,
-    onNext: () -> Unit,
+    onSkip: () -> Unit,
     onLeave: () -> Unit,
 ) {
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
@@ -100,19 +95,7 @@ fun QuestionScreen(
     }
 
     Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                navigationIcon = {
-                    IconButton(onClick = tryLeave) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-            )
-        },
+        topBar = { BackTopBar(title = stringResource(R.string.app_name), onBack = tryLeave) },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -128,7 +111,7 @@ fun QuestionScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
                 state.question == null -> Text(stringResource(R.string.no_questions))
-                else -> QuestionContent(state.question, state.isAnswered, onAnswered, onNext)
+                else -> QuestionContent(state.question, state.isAnswered, onAnswered, onSkip)
             }
         }
     }
@@ -139,7 +122,7 @@ private fun QuestionContent(
     question: Question,
     isAnswered: Boolean,
     onAnswered: () -> Unit,
-    onNext: () -> Unit,
+    onSkip: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -156,11 +139,11 @@ private fun QuestionContent(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(
-                onClick = onNext,
+                onClick = onSkip,
                 modifier = Modifier
                     .weight(1f)
                     .height(56.dp),
-            ) { Text(stringResource(R.string.next_question)) }
+            ) { Text(stringResource(if (isAnswered) R.string.next_question else R.string.skip)) }
             Button(
                 onClick = onAnswered,
                 enabled = !isAnswered,
@@ -235,7 +218,7 @@ private fun QuestionScreenPreview() {
                 ),
             ),
             onAnswered = {},
-            onNext = {},
+            onSkip = {},
             onLeave = {},
         )
     }

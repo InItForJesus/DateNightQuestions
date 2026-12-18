@@ -9,4 +9,8 @@ data class Question(
     val sourceUrl: String?,
     /** When the question was last marked answered, in epoch milliseconds, or null if never. */
     val lastAnsweredAt: Long?,
+    /** How many times in a row it was skipped since it was last answered. */
+    val skipCount: Int = 0,
+    /** True for questions the user wrote. */
+    val isCustom: Boolean = false,
 )
