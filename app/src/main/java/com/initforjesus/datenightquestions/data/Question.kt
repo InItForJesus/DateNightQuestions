@@ -14,4 +14,6 @@ data class Question(
     /** True for questions the user wrote. */
     val isCustom: Boolean = false,
     val isFavorite: Boolean = false,
+    /** The source's ID, or null for questions the user wrote. */
+    val sourceId: String? = null,
 )

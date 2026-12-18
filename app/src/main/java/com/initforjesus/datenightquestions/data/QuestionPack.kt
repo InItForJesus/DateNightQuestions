@@ -36,7 +36,43 @@ data class CategoryQuestions(
 
 private val packJson = Json { ignoreUnknownKeys = true }
 
+private val exportJson = Json {
+    prettyPrint = true
+    explicitNulls = false
+}
+
 fun parseQuestionPack(json: String): QuestionPack = packJson.decodeFromString(json)
+
+fun encodeQuestionPack(pack: QuestionPack): String = exportJson.encodeToString(QuestionPack.serializer(), pack)
+
+/** The source written for the user's own questions, which have none. */
+const val MY_QUESTIONS_SOURCE_ID = "my-questions"
+const val MY_QUESTIONS_SOURCE_NAME = "My questions"
+
+/**
+ * Builds a pack from [questions], grouped by source and then category in the order they first
+ * appear. Questions without a source are put under [MY_QUESTIONS_SOURCE_ID].
+ */
+fun List<Question>.toPack(): QuestionPack {
+    val bySource = groupBy { it.sourceId ?: MY_QUESTIONS_SOURCE_ID }
+    val sources = bySource.map { (id, questions) ->
+        val first = questions.first()
+        if (first.sourceId == null) {
+            SourceInfo(id, MY_QUESTIONS_SOURCE_NAME, null)
+        } else {
+            SourceInfo(id, first.sourceName, first.sourceUrl)
+        }
+    }
+    val data = bySource.map { (id, questions) ->
+        SourceQuestions(
+            sourceId = id,
+            categories = questions.groupBy { it.category }.map { (category, inCategory) ->
+                CategoryQuestions(category, inCategory.map { it.text })
+            },
+        )
+    }
+    return QuestionPack(sources = sources, categories = map { it.category }.distinct(), data = data)
+}
 
 /** The rows a pack adds to the database. */
 data class PackSeed(

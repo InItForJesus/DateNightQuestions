@@ -2,7 +2,7 @@
 
 An Android app that shows a random conversation question for couples, with its category and source.
 
-The app is being rebuilt in Kotlin and Jetpack Compose. Phase 4 is in place:
+The app is being rebuilt in Kotlin and Jetpack Compose. Phase 5 is in place:
 
 - Questions live in a Room database seeded from the 94 built-in starter questions on first launch.
 - Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
@@ -15,7 +15,11 @@ The app is being rebuilt in Kotlin and Jetpack Compose. Phase 4 is in place:
   left (skip).
 - History lists answered questions with their dates and can be cleared.
 
-Later phases add question pack import and export, reminders and backup.
+- Import and export question packs (JSON, same format as below) from Manage questions.
+- An optional weekly date-night reminder, set in Settings.
+- Questions, history and settings are included in Android backup and device-to-device transfer.
+
+The last phase covers release: store listing, screenshots and Play submission.
 
 ## Requirements
 
@@ -44,6 +48,7 @@ GitHub Actions runs all three on every pull request and uploads the debug APK as
 | `app/src/main/java/.../data/db` | Room database, tables and queries |
 | `app/src/main/java/.../ui` | Compose screens (home, question, history, manage, settings, about), view models, navigation and theme |
 | `app/schemas` | Exported Room database schemas, one file per database version |
+| `app/src/main/java/.../reminder` | Weekly reminder: scheduling with WorkManager and the notification |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 
 ## Question pack format

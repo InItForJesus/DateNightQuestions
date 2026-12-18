@@ -10,6 +10,7 @@ import com.initforjesus.datenightquestions.data.AppSettings
 import com.initforjesus.datenightquestions.data.RepeatRule
 import com.initforjesus.datenightquestions.data.SettingsRepository
 import com.initforjesus.datenightquestions.data.ThemeMode
+import java.time.DayOfWeek
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -24,6 +25,9 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setFewerSkipped(on: Boolean) = launch { repository.setFewerSkipped(on) }
     fun setThemeMode(mode: ThemeMode) = launch { repository.setThemeMode(mode) }
     fun setWallpaperColors(on: Boolean) = launch { repository.setWallpaperColors(on) }
+    fun setReminderEnabled(on: Boolean) = launch { repository.setReminderEnabled(on) }
+    fun setReminderDay(day: DayOfWeek) = launch { repository.setReminderDay(day) }
+    fun setReminderMinute(minuteOfDay: Int) = launch { repository.setReminderMinute(minuteOfDay) }
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

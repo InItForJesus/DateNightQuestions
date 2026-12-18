@@ -4,10 +4,20 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import java.time.DayOfWeek
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+/** A weekly date-night reminder. */
+data class ReminderSettings(
+    val enabled: Boolean = false,
+    val day: DayOfWeek = DayOfWeek.FRIDAY,
+    /** Minutes after midnight, local time. */
+    val minuteOfDay: Int = 19 * 60,
+)
 
 enum class ThemeMode { System, Light, Dark }
 
@@ -26,6 +36,7 @@ data class AppSettings(
     val wallpaperColors: Boolean = true,
     val hiddenCategories: Set<String> = emptySet(),
     val favoritesOnly: Boolean = false,
+    val reminder: ReminderSettings = ReminderSettings(),
 ) {
     val pickRules: PickRules get() = PickRules(repeatRule.days, fewerSkipped)
     val filter: QuestionFilter get() = QuestionFilter(hiddenCategories, favoritesOnly)
@@ -42,6 +53,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             wallpaperColors = prefs[WALLPAPER_COLORS] ?: defaults.wallpaperColors,
             hiddenCategories = prefs[HIDDEN_CATEGORIES] ?: defaults.hiddenCategories,
             favoritesOnly = prefs[FAVORITES_ONLY] ?: defaults.favoritesOnly,
+            reminder = ReminderSettings(
+                enabled = prefs[REMINDER_ENABLED] ?: defaults.reminder.enabled,
+                day = prefs[REMINDER_DAY].toEnum(defaults.reminder.day),
+                minuteOfDay = prefs[REMINDER_MINUTE] ?: defaults.reminder.minuteOfDay,
+            ),
         )
     }
 
@@ -50,6 +66,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[THEME_MODE] = mode.name }
     suspend fun setWallpaperColors(on: Boolean) = dataStore.edit { it[WALLPAPER_COLORS] = on }
     suspend fun setFavoritesOnly(on: Boolean) = dataStore.edit { it[FAVORITES_ONLY] = on }
+
+    suspend fun setReminderEnabled(on: Boolean) = dataStore.edit { it[REMINDER_ENABLED] = on }
+    suspend fun setReminderDay(day: DayOfWeek) = dataStore.edit { it[REMINDER_DAY] = day.name }
+    suspend fun setReminderMinute(minuteOfDay: Int) = dataStore.edit {
+        it[REMINDER_MINUTE] = minuteOfDay.coerceIn(0, 24 * 60 - 1)
+    }
 
     /** Turns one category on or off for drawing questions. */
     suspend fun setCategoryShown(category: String, shown: Boolean) = dataStore.edit {
@@ -64,6 +86,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
         val HIDDEN_CATEGORIES = stringSetPreferencesKey("hidden_categories")
         val FAVORITES_ONLY = booleanPreferencesKey("favorites_only")
+        val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val REMINDER_DAY = stringPreferencesKey("reminder_day")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
     }
 }
 
