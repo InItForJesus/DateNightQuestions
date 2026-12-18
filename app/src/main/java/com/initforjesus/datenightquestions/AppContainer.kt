@@ -1,10 +1,14 @@
 package com.initforjesus.datenightquestions
 
 import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
 import com.initforjesus.datenightquestions.data.QuestionRepository
+import com.initforjesus.datenightquestions.data.SettingsRepository
 import com.initforjesus.datenightquestions.data.db.QuestionDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 /** Creates the app's shared objects once. */
 class AppContainer(context: Context) {
@@ -22,6 +26,8 @@ class AppContainer(context: Context) {
             },
         )
     }
+
+    val settingsRepository by lazy { SettingsRepository(appContext.settingsDataStore) }
 
     private companion object {
         const val STARTER_PACK = "initialdata.json"

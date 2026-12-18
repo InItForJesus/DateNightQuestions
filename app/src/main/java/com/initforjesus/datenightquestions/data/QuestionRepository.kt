@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The outcome of saving one of the user's own questions. */
+enum class SaveResult { Saved, BlankText, BlankCategory, Duplicate }
+
 /**
  * The app's single source of questions.
  *
@@ -21,6 +24,10 @@ class QuestionRepository(
 
     val questionCount: Flow<Int> = dao.observeQuestionCount()
     val answeredCount: Flow<Int> = dao.observeAnsweredCount()
+    val allQuestions: Flow<List<Question>> = dao.observeAllQuestions()
+    val categories: Flow<List<String>> = dao.observeCategories()
+
+    fun now(): Long = clock()
 
     /** Loads the starter questions into the database if they aren't there yet. */
     suspend fun ensureStarterQuestions() = seedLock.withLock {
@@ -34,10 +41,34 @@ class QuestionRepository(
         return dao.getAllQuestions()
     }
 
+    suspend fun getQuestion(id: Long): Question? = dao.getQuestion(id)
+
     /** Records that [question] was answered now and returns the time it saved. */
     suspend fun markAnswered(question: Question): Long {
         val now = clock()
         dao.markAnswered(question.id, now)
         return now
     }
+
+    suspend fun skip(question: Question) = dao.incrementSkipCount(question.id)
+
+    /**
+     * Adds a question when [id] is null, otherwise changes that question. Only the user's own
+     * questions can be changed.
+     */
+    suspend fun saveCustomQuestion(id: Long?, text: String, category: String): SaveResult {
+        val cleanText = text.trim()
+        val cleanCategory = category.trim()
+        return when {
+            cleanText.isEmpty() -> SaveResult.BlankText
+            cleanCategory.isEmpty() -> SaveResult.BlankCategory
+            dao.countWithText(cleanText, excludeId = id ?: -1) > 0 -> SaveResult.Duplicate
+            else -> {
+                dao.saveCustomQuestion(id, cleanText, cleanCategory)
+                SaveResult.Saved
+            }
+        }
+    }
+
+    suspend fun deleteCustomQuestion(id: Long) = dao.deleteCustomQuestion(id)
 }

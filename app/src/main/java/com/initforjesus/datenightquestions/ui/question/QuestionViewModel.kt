@@ -6,13 +6,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.initforjesus.datenightquestions.appContainer
+import com.initforjesus.datenightquestions.data.PickRules
 import com.initforjesus.datenightquestions.data.Question
 import com.initforjesus.datenightquestions.data.QuestionRepository
+import com.initforjesus.datenightquestions.data.SettingsRepository
 import com.initforjesus.datenightquestions.data.pickQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,9 +30,14 @@ data class QuestionUiState(
     val isAnswered: Boolean = false,
 )
 
-class QuestionViewModel(private val repository: QuestionRepository) : ViewModel() {
+class QuestionViewModel(
+    private val repository: QuestionRepository,
+    settingsRepository: SettingsRepository,
+) : ViewModel() {
 
     private var questions: List<Question> = emptyList()
+    private val settings = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _uiState = MutableStateFlow(QuestionUiState())
     val uiState: StateFlow<QuestionUiState> = _uiState.asStateFlow()
@@ -35,7 +46,8 @@ class QuestionViewModel(private val repository: QuestionRepository) : ViewModel(
         viewModelScope.launch {
             _uiState.value = try {
                 questions = repository.getAllQuestions()
-                QuestionUiState(isLoading = false, question = pickQuestion(questions))
+                val firstSettings = settings.filterNotNull().first()
+                QuestionUiState(isLoading = false, question = pick(null, firstSettings.pickRules))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -44,10 +56,22 @@ class QuestionViewModel(private val repository: QuestionRepository) : ViewModel(
         }
     }
 
+    private fun pick(previous: Question?, rules: PickRules = settings.value?.pickRules ?: PickRules()) =
+        pickQuestion(questions, previous, rules, now = repository.now())
+
     fun nextQuestion() {
-        _uiState.update {
-            it.copy(question = pickQuestion(questions, previous = it.question), isAnswered = false)
-        }
+        _uiState.update { it.copy(question = pick(it.question), isAnswered = false) }
+    }
+
+    /** Counts a skip for the shown question, then moves on. */
+    fun skip() {
+        val state = _uiState.value
+        val question = state.question ?: return
+        if (state.isAnswered) return nextQuestion()
+        val skipped = question.copy(skipCount = question.skipCount + 1)
+        questions = questions.map { if (it.id == question.id) skipped else it }
+        nextQuestion()
+        viewModelScope.launch { repository.skip(question) }
     }
 
     fun markAnswered() {
@@ -56,7 +80,7 @@ class QuestionViewModel(private val repository: QuestionRepository) : ViewModel(
         _uiState.update { it.copy(isAnswered = true) }
         viewModelScope.launch {
             val answeredAt = repository.markAnswered(question)
-            val updated = question.copy(lastAnsweredAt = answeredAt)
+            val updated = question.copy(lastAnsweredAt = answeredAt, skipCount = 0)
             questions = questions.map { if (it.id == question.id) updated else it }
             _uiState.update { if (it.question?.id == question.id) it.copy(question = updated) else it }
         }
@@ -64,7 +88,9 @@ class QuestionViewModel(private val repository: QuestionRepository) : ViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { QuestionViewModel(appContainer.questionRepository) }
+            initializer {
+                QuestionViewModel(appContainer.questionRepository, appContainer.settingsRepository)
+            }
         }
     }
 }

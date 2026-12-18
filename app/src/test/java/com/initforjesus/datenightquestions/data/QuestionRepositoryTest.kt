@@ -50,13 +50,68 @@ class QuestionRepositoryTest {
         assertEquals(1234L, repository.getAllQuestions().first().lastAnsweredAt)
         assertEquals(1, repository.answeredCount.first())
     }
+
+    @Test
+    fun skipCountsUntilAnswered() = runTest {
+        val dao = FakeQuestionDao()
+        val repository = QuestionRepository(dao, loadStarterPack = { pack })
+        val first = repository.getAllQuestions().first()
+
+        repository.skip(first)
+        repository.skip(first)
+        assertEquals(2, repository.getQuestion(first.id)?.skipCount)
+
+        repository.markAnswered(first)
+        assertEquals(0, repository.getQuestion(first.id)?.skipCount)
+    }
+
+    @Test
+    fun customQuestionsAreValidatedAndSaved() = runTest {
+        val dao = FakeQuestionDao()
+        val repository = QuestionRepository(dao, loadStarterPack = { pack })
+        repository.ensureStarterQuestions()
+
+        assertEquals(SaveResult.BlankText, repository.saveCustomQuestion(null, "   ", "General"))
+        assertEquals(SaveResult.BlankCategory, repository.saveCustomQuestion(null, "Mine?", " "))
+        assertEquals(SaveResult.Duplicate, repository.saveCustomQuestion(null, "first?", "General"))
+        assertEquals(SaveResult.Saved, repository.saveCustomQuestion(null, "  Mine?  ", " Travel "))
+
+        val mine = repository.allQuestions.first().single { it.isCustom }
+        assertEquals("Mine?", mine.text)
+        assertEquals("Travel", mine.category)
+        assertEquals(listOf("General", "Travel"), repository.categories.first())
+
+        // Saving the same text on the same question isn't a duplicate.
+        assertEquals(SaveResult.Saved, repository.saveCustomQuestion(mine.id, "Mine?", "General"))
+        assertEquals("General", repository.getQuestion(mine.id)?.category)
+    }
+
+    @Test
+    fun onlyCustomQuestionsCanBeChangedOrDeleted() = runTest {
+        val dao = FakeQuestionDao()
+        val repository = QuestionRepository(dao, loadStarterPack = { pack })
+        val starter = repository.getAllQuestions().first()
+        repository.saveCustomQuestion(null, "Mine?", "General")
+        val mine = repository.allQuestions.first().single { it.isCustom }
+
+        repository.saveCustomQuestion(starter.id, "Changed?", "General")
+        repository.deleteCustomQuestion(starter.id)
+        repository.deleteCustomQuestion(mine.id)
+
+        assertEquals(listOf("First?", "Second?"), repository.getAllQuestions().map { it.text })
+    }
 }
 
 /** An in-memory [QuestionDao] that follows the real one's insert-or-ignore rules. */
 private class FakeQuestionDao : QuestionDao {
     private val sources = mutableMapOf<String, SourceEntity>()
-    private val categories = mutableMapOf<String, CategoryEntity>()
+    private val categories = MutableStateFlow<Map<String, CategoryEntity>>(emptyMap())
     private val questions = MutableStateFlow<List<QuestionEntity>>(emptyList())
+
+    private fun QuestionEntity.toQuestion(): Question {
+        val source = sourceId?.let(sources::get)
+        return Question(id, text, category, source?.name, source?.url, lastAnsweredAt, skipCount, isCustom)
+    }
 
     override fun observeQuestionCount(): Flow<Int> = questions.map { it.size }
 
@@ -65,9 +120,41 @@ private class FakeQuestionDao : QuestionDao {
 
     override suspend fun starterQuestionCount(): Int = questions.value.count { !it.isCustom }
 
-    override suspend fun getAllQuestions(): List<Question> = questions.value.map {
-        val source = it.sourceId?.let(sources::get)
-        Question(it.id, it.text, it.category, source?.name, source?.url, it.lastAnsweredAt)
+    override suspend fun getAllQuestions(): List<Question> = questions.value.map { it.toQuestion() }
+
+    override fun observeAllQuestions(): Flow<List<Question>> = questions.map { rows ->
+        rows.sortedWith(compareBy<QuestionEntity> { !it.isCustom }.thenBy { it.text.lowercase() })
+            .map { it.toQuestion() }
+    }
+
+    override suspend fun getQuestion(id: Long): Question? =
+        questions.value.firstOrNull { it.id == id }?.toQuestion()
+
+    override fun observeCategories(): Flow<List<String>> =
+        categories.map { it.keys.sortedBy(String::lowercase) }
+
+    override suspend fun countWithText(text: String, excludeId: Long): Int =
+        questions.value.count { it.text.equals(text, ignoreCase = true) && it.id != excludeId }
+
+    override suspend fun incrementSkipCount(id: Long) {
+        questions.value = questions.value.map { if (it.id == id) it.copy(skipCount = it.skipCount + 1) else it }
+    }
+
+    override suspend fun insertQuestion(question: QuestionEntity): Long {
+        check(questions.value.none { it.text == question.text }) { "UNIQUE constraint failed" }
+        val id = (questions.value.maxOfOrNull { it.id } ?: 0) + 1
+        questions.value = questions.value + question.copy(id = id)
+        return id
+    }
+
+    override suspend fun updateCustomQuestion(id: Long, text: String, category: String) {
+        questions.value = questions.value.map {
+            if (it.id == id && it.isCustom) it.copy(text = text, category = category) else it
+        }
+    }
+
+    override suspend fun deleteCustomQuestion(id: Long) {
+        questions.value = questions.value.filterNot { it.id == id && it.isCustom }
     }
 
     override suspend fun markAnswered(id: Long, answeredAt: Long) {
@@ -81,7 +168,9 @@ private class FakeQuestionDao : QuestionDao {
     }
 
     override suspend fun insertCategories(categories: List<CategoryEntity>) {
-        categories.forEach { this.categories.putIfAbsent(it.name, it) }
+        this.categories.value = categories.fold(this.categories.value) { map, row ->
+            if (row.name in map) map else map + (row.name to row)
+        }
     }
 
     override suspend fun insertQuestions(questions: List<QuestionEntity>) {
