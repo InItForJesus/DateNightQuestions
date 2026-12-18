@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.initforjesus.datenightquestions.appContainer
+import com.initforjesus.datenightquestions.data.QuestionFilter
 import com.initforjesus.datenightquestions.data.QuestionRepository
+import com.initforjesus.datenightquestions.data.SettingsRepository
+import com.initforjesus.datenightquestions.data.matching
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,24 +23,37 @@ data class HomeUiState(
     val loadFailed: Boolean = false,
     val questionCount: Int = 0,
     val answeredCount: Int = 0,
+    val favoriteCount: Int = 0,
+    val categories: List<String> = emptyList(),
+    val filter: QuestionFilter = QuestionFilter(),
+    /** How many questions the current filter lets through. */
+    val matchingCount: Int = 0,
 )
 
-class HomeViewModel(repository: QuestionRepository) : ViewModel() {
+class HomeViewModel(
+    repository: QuestionRepository,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
 
     private enum class Load { Running, Done, Failed }
 
     private val load = MutableStateFlow(Load.Running)
 
     val uiState: StateFlow<HomeUiState> = combine(
-        repository.questionCount,
-        repository.answeredCount,
+        repository.allQuestions,
+        repository.categories,
+        settingsRepository.settings,
         load,
-    ) { total, answered, load ->
+    ) { questions, categories, settings, load ->
         HomeUiState(
             isLoading = load == Load.Running,
             loadFailed = load == Load.Failed,
-            questionCount = total,
-            answeredCount = answered,
+            questionCount = questions.size,
+            answeredCount = questions.count { it.lastAnsweredAt != null },
+            favoriteCount = questions.count { it.isFavorite },
+            categories = categories,
+            filter = settings.filter,
+            matchingCount = questions.matching(settings.filter).size,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -54,9 +70,17 @@ class HomeViewModel(repository: QuestionRepository) : ViewModel() {
         }
     }
 
+    fun setCategoryShown(category: String, shown: Boolean) {
+        viewModelScope.launch { settingsRepository.setCategoryShown(category, shown) }
+    }
+
+    fun setFavoritesOnly(on: Boolean) {
+        viewModelScope.launch { settingsRepository.setFavoritesOnly(on) }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { HomeViewModel(appContainer.questionRepository) }
+            initializer { HomeViewModel(appContainer.questionRepository, appContainer.settingsRepository) }
         }
     }
 }

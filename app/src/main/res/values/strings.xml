@@ -13,7 +13,6 @@
     <string name="last_answered">Last answered %1$s</string>
     <string name="source_label">Source: %1$s</string>
     <string name="back">Back</string>
-    <string name="no_questions">There are no questions yet.</string>
     <string name="load_error">The questions couldn\'t be loaded.</string>
     <string name="leave_title">Leave this question?</string>
     <string name="leave_message">You haven\'t marked it answered or skipped it.</string>
@@ -21,6 +20,29 @@
     <string name="leave_stay">Stay</string>
     <string name="skip">Skip</string>
     <string name="more_options">More options</string>
+
+    <string name="no_matching_questions">No questions match what you picked on the home screen. Go back and turn on more categories.</string>
+    <string name="swipe_hint">Swipe right when you\'ve answered it, left to skip.</string>
+    <string name="share">Share</string>
+    <string name="share_text">%1$s\n\nFrom Date Night Questions</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+
+    <!-- Home filters -->
+    <string name="draw_from">Draw from</string>
+    <string name="favorites_only">Favorites only (%1$d)</string>
+    <plurals name="questions_match">
+        <item quantity="one">%1$d question matches</item>
+        <item quantity="other">%1$d questions match</item>
+    </plurals>
+
+    <!-- History -->
+    <string name="history">History</string>
+    <string name="history_empty">Questions you mark answered show up here with the date.</string>
+    <string name="history_row">%1$s · answered %2$s</string>
+    <string name="clear">Clear</string>
+    <string name="clear_history_title">Clear history?</string>
+    <string name="clear_history_message">Every question will count as unanswered again. Favorites and your own questions are kept.</string>
 
     <!-- Manage questions -->
     <string name="manage_questions">Manage questions</string>

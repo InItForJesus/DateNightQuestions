@@ -13,4 +13,5 @@ data class Question(
     val skipCount: Int = 0,
     /** True for questions the user wrote. */
     val isCustom: Boolean = false,
+    val isFavorite: Boolean = false,
 )

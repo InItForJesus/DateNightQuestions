@@ -13,6 +13,20 @@ data class PickRules(
     val fewerSkipped: Boolean = true,
 )
 
+/** Which questions can be drawn at all. */
+data class QuestionFilter(
+    /** Categories the user turned off. Every category is on unless it is listed here. */
+    val hiddenCategories: Set<String> = emptySet(),
+    val favoritesOnly: Boolean = false,
+) {
+    val isActive: Boolean get() = hiddenCategories.isNotEmpty() || favoritesOnly
+
+    fun matches(question: Question): Boolean =
+        question.category !in hiddenCategories && (!favoritesOnly || question.isFavorite)
+}
+
+fun List<Question>.matching(filter: QuestionFilter): List<Question> = filter(filter::matches)
+
 private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
 /**

@@ -26,6 +26,7 @@ class QuestionRepository(
     val answeredCount: Flow<Int> = dao.observeAnsweredCount()
     val allQuestions: Flow<List<Question>> = dao.observeAllQuestions()
     val categories: Flow<List<String>> = dao.observeCategories()
+    val answeredQuestions: Flow<List<Question>> = dao.observeAnsweredQuestions()
 
     fun now(): Long = clock()
 
@@ -51,6 +52,10 @@ class QuestionRepository(
     }
 
     suspend fun skip(question: Question) = dao.incrementSkipCount(question.id)
+
+    suspend fun setFavorite(question: Question, favorite: Boolean) = dao.setFavorite(question.id, favorite)
+
+    suspend fun clearHistory() = dao.clearAnswered()
 
     /**
      * Adds a question when [id] is null, otherwise changes that question. Only the user's own

@@ -5,6 +5,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.initforjesus.datenightquestions.ui.about.AboutScreen
+import com.initforjesus.datenightquestions.ui.history.HistoryRoute
 import com.initforjesus.datenightquestions.ui.home.HomeMenuActions
 import com.initforjesus.datenightquestions.ui.home.HomeRoute
 import com.initforjesus.datenightquestions.ui.manage.EditQuestionRoute
@@ -34,6 +35,9 @@ internal data class EditQuestionDestination(val questionId: Long = NEW) {
 internal object SettingsDestination
 
 @Serializable
+internal object HistoryDestination
+
+@Serializable
 internal object AboutDestination
 
 @Composable
@@ -46,6 +50,7 @@ fun DateNightNavHost() {
                 onDrawQuestion = { navController.navigate(QuestionDestination) },
                 menuActions = HomeMenuActions(
                     onManageQuestions = { navController.navigate(ManageQuestionsDestination) },
+                    onHistory = { navController.navigate(HistoryDestination) },
                     onSettings = { navController.navigate(SettingsDestination) },
                     onAbout = { navController.navigate(AboutDestination) },
                 ),
@@ -61,6 +66,7 @@ fun DateNightNavHost() {
         }
         composable<EditQuestionDestination> { EditQuestionRoute(onDone = back) }
         composable<SettingsDestination> { SettingsRoute(onBack = back) }
+        composable<HistoryDestination> { HistoryRoute(onBack = back) }
         composable<AboutDestination> { AboutScreen(onBack = back) }
     }
 }
