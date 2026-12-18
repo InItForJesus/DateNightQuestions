@@ -5,6 +5,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The outcome of importing a question pack. */
+sealed interface ImportResult {
+    data class Imported(val added: Int, val alreadyThere: Int) : ImportResult
+    /** The file isn't a question pack. */
+    data object Invalid : ImportResult
+}
+
 /** The outcome of saving one of the user's own questions. */
 enum class SaveResult { Saved, BlankText, BlankCategory, Duplicate }
 
@@ -76,4 +83,22 @@ class QuestionRepository(
     }
 
     suspend fun deleteCustomQuestion(id: Long) = dao.deleteCustomQuestion(id)
+
+    /** Every question as a pack, in the same format as the starter pack. */
+    suspend fun exportPack(): String = encodeQuestionPack(getAllQuestions().toPack())
+
+    /** Adds the questions in [json] as the user's own. Questions already there are skipped. */
+    suspend fun importPack(json: String): ImportResult {
+        val seed = try {
+            parseQuestionPack(json).toSeed()
+        } catch (e: IllegalArgumentException) {
+            // kotlinx.serialization reports bad JSON and wrong shapes this way.
+            return ImportResult.Invalid
+        }
+        if (seed.questions.isEmpty()) return ImportResult.Invalid
+        val before = dao.questionCount()
+        dao.insertImported(seed)
+        val added = dao.questionCount() - before
+        return ImportResult.Imported(added = added, alreadyThere = seed.questions.size - added)
+    }
 }

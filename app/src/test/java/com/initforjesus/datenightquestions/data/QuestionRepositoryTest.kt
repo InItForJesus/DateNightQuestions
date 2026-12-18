@@ -117,6 +117,34 @@ class QuestionRepositoryTest {
         assertEquals(0, repository.answeredQuestions.first().size)
         assertEquals(true, repository.getQuestion(first.id)?.isFavorite)
     }
+
+    @Test
+    fun exportThenImportRoundTrips() = runTest {
+        val source = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
+        source.ensureStarterQuestions()
+        source.saveCustomQuestion(null, "Mine?", "Travel")
+        val exported = source.exportPack()
+
+        val parsed = parseQuestionPack(exported)
+        assertEquals(listOf("S1", MY_QUESTIONS_SOURCE_ID), parsed.sources.map { it.id })
+        assertEquals(listOf("General", "Travel"), parsed.categories)
+
+        val target = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
+        target.ensureStarterQuestions()
+        assertEquals(ImportResult.Imported(added = 1, alreadyThere = 2), target.importPack(exported))
+        val imported = target.allQuestions.first().single { it.text == "Mine?" }
+        assertEquals(true, imported.isCustom)
+        assertEquals("Travel", imported.category)
+        assertEquals(MY_QUESTIONS_SOURCE_NAME, imported.sourceName)
+    }
+
+    @Test
+    fun importRejectsFilesThatArentPacks() = runTest {
+        val repository = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
+        assertEquals(ImportResult.Invalid, repository.importPack("not json"))
+        assertEquals(ImportResult.Invalid, repository.importPack("""{"data": []}"""))
+        assertEquals(ImportResult.Invalid, repository.importPack("""{"data": "oops"}"""))
+    }
 }
 
 /** An in-memory [QuestionDao] that follows the real one's insert-or-ignore rules. */
@@ -129,6 +157,7 @@ private class FakeQuestionDao : QuestionDao {
         val source = sourceId?.let(sources::get)
         return Question(
             id, text, category, source?.name, source?.url, lastAnsweredAt, skipCount, isCustom, isFavorite,
+            sourceId,
         )
     }
 
@@ -136,6 +165,8 @@ private class FakeQuestionDao : QuestionDao {
 
     override fun observeAnsweredCount(): Flow<Int> =
         questions.map { rows -> rows.count { it.lastAnsweredAt != null } }
+
+    override suspend fun questionCount(): Int = questions.value.size
 
     override suspend fun starterQuestionCount(): Int = questions.value.count { !it.isCustom }
 
