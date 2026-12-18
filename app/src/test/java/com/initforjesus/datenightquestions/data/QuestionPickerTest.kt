@@ -13,14 +13,21 @@ class QuestionPickerTest {
     private val now = 1_000 * day
     private var nextId = 1L
 
-    private fun q(text: String, answeredDaysAgo: Int? = null, skips: Int = 0) = Question(
+    private fun q(
+        text: String,
+        answeredDaysAgo: Int? = null,
+        skips: Int = 0,
+        category: String = "General",
+        favorite: Boolean = false,
+    ) = Question(
         id = nextId++,
         text = text,
-        category = "General",
+        category = category,
         sourceName = "Source",
         sourceUrl = null,
         lastAnsweredAt = answeredDaysAgo?.let { now - it * day },
         skipCount = skips,
+        isFavorite = favorite,
     )
 
     private fun pickMany(
@@ -93,5 +100,27 @@ class QuestionPickerTest {
         val questions = listOf(q("Never skipped?"), q("Skipped three times?", skips = 3))
         val share = pickMany(questions, PickRules(fewerSkipped = false)).getValue("Never skipped?") / 2_000.0
         assertTrue("share was $share", share in 0.45..0.55)
+    }
+
+    @Test
+    fun filterHidesCategoriesAndKeepsFavorites() {
+        val questions = listOf(
+            q("General?"),
+            q("Faith?", category = "Faith", favorite = true),
+            q("Intimate?", category = "Intimate"),
+        )
+        assertEquals(
+            listOf("General?", "Faith?"),
+            questions.matching(QuestionFilter(hiddenCategories = setOf("Intimate"))).map { it.text },
+        )
+        assertEquals(listOf("Faith?"), questions.matching(QuestionFilter(favoritesOnly = true)).map { it.text })
+        assertTrue(questions.matching(QuestionFilter(setOf("Faith"), favoritesOnly = true)).isEmpty())
+    }
+
+    @Test
+    fun noFilterIsInactiveAndMatchesEverything() {
+        val questions = listOf(q("A?"), q("B?", category = "Faith"))
+        assertEquals(false, QuestionFilter().isActive)
+        assertEquals(questions, questions.matching(QuestionFilter()))
     }
 }

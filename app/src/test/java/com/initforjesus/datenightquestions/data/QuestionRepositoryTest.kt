@@ -100,6 +100,23 @@ class QuestionRepositoryTest {
 
         assertEquals(listOf("First?", "Second?"), repository.getAllQuestions().map { it.text })
     }
+
+    @Test
+    fun favoritesAndHistory() = runTest {
+        val dao = FakeQuestionDao()
+        val repository = QuestionRepository(dao, loadStarterPack = { pack }, clock = { 5_000L })
+        val (first, second) = repository.getAllQuestions()
+
+        repository.setFavorite(first, true)
+        repository.markAnswered(first)
+        repository.markAnswered(second)
+        assertEquals(true, repository.getQuestion(first.id)?.isFavorite)
+        assertEquals(2, repository.answeredQuestions.first().size)
+
+        repository.clearHistory()
+        assertEquals(0, repository.answeredQuestions.first().size)
+        assertEquals(true, repository.getQuestion(first.id)?.isFavorite)
+    }
 }
 
 /** An in-memory [QuestionDao] that follows the real one's insert-or-ignore rules. */
@@ -110,7 +127,9 @@ private class FakeQuestionDao : QuestionDao {
 
     private fun QuestionEntity.toQuestion(): Question {
         val source = sourceId?.let(sources::get)
-        return Question(id, text, category, source?.name, source?.url, lastAnsweredAt, skipCount, isCustom)
+        return Question(
+            id, text, category, source?.name, source?.url, lastAnsweredAt, skipCount, isCustom, isFavorite,
+        )
     }
 
     override fun observeQuestionCount(): Flow<Int> = questions.map { it.size }
@@ -125,6 +144,18 @@ private class FakeQuestionDao : QuestionDao {
     override fun observeAllQuestions(): Flow<List<Question>> = questions.map { rows ->
         rows.sortedWith(compareBy<QuestionEntity> { !it.isCustom }.thenBy { it.text.lowercase() })
             .map { it.toQuestion() }
+    }
+
+    override fun observeAnsweredQuestions(): Flow<List<Question>> = questions.map { rows ->
+        rows.filter { it.lastAnsweredAt != null }.sortedByDescending { it.lastAnsweredAt }.map { it.toQuestion() }
+    }
+
+    override suspend fun clearAnswered() {
+        questions.value = questions.value.map { it.copy(lastAnsweredAt = null) }
+    }
+
+    override suspend fun setFavorite(id: Long, favorite: Boolean) {
+        questions.value = questions.value.map { if (it.id == id) it.copy(isFavorite = favorite) else it }
     }
 
     override suspend fun getQuestion(id: Long): Question? =

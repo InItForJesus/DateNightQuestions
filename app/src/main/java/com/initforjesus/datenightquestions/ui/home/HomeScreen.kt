@@ -3,12 +3,15 @@ package com.initforjesus.datenightquestions.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -18,6 +21,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +51,7 @@ import com.initforjesus.datenightquestions.ui.theme.DateNightTheme
 data class HomeMenuActions(
     val onManageQuestions: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onHistory: () -> Unit = {},
     val onAbout: () -> Unit = {},
 )
 
@@ -56,7 +62,13 @@ fun HomeRoute(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onDrawQuestion = onDrawQuestion, menuActions = menuActions)
+    HomeScreen(
+        state = state,
+        onDrawQuestion = onDrawQuestion,
+        menuActions = menuActions,
+        onCategoryShown = viewModel::setCategoryShown,
+        onFavoritesOnly = viewModel::setFavoritesOnly,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +77,8 @@ fun HomeScreen(
     state: HomeUiState,
     onDrawQuestion: () -> Unit,
     menuActions: HomeMenuActions = HomeMenuActions(),
+    onCategoryShown: (category: String, shown: Boolean) -> Unit = { _, _ -> },
+    onFavoritesOnly: (Boolean) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -105,9 +119,10 @@ fun HomeScreen(
                 )
                 else -> {
                     Stats(state)
+                    Filters(state, onCategoryShown, onFavoritesOnly)
                     Button(
                         onClick = onDrawQuestion,
-                        enabled = state.questionCount > 0,
+                        enabled = state.matchingCount > 0,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
@@ -136,6 +151,7 @@ private fun HomeMenu(actions: HomeMenuActions) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             listOf(
                 R.string.manage_questions to actions.onManageQuestions,
+                R.string.history to actions.onHistory,
                 R.string.settings to actions.onSettings,
                 R.string.about to actions.onAbout,
             ).forEach { (label, onClick) ->
@@ -147,6 +163,58 @@ private fun HomeMenu(actions: HomeMenuActions) {
                     },
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Filters(
+    state: HomeUiState,
+    onCategoryShown: (String, Boolean) -> Unit,
+    onFavoritesOnly: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.draw_from),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.categories.forEach { category ->
+                val shown = category !in state.filter.hiddenCategories
+                FilterChip(
+                    selected = shown,
+                    onClick = { onCategoryShown(category, !shown) },
+                    label = { Text(category) },
+                )
+            }
+            FilterChip(
+                selected = state.filter.favoritesOnly,
+                onClick = { onFavoritesOnly(!state.filter.favoritesOnly) },
+                label = { Text(stringResource(R.string.favorites_only, state.favoriteCount)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_favorite),
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                },
+            )
+        }
+        if (state.filter.isActive) {
+            Text(
+                text = pluralStringResource(R.plurals.questions_match, state.matchingCount, state.matchingCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.matchingCount == 0) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
     }
 }
@@ -188,7 +256,14 @@ private fun Stat(value: Int, label: String) {
 private fun HomeScreenPreview() {
     DateNightTheme(dynamicColor = false) {
         HomeScreen(
-            state = HomeUiState(isLoading = false, questionCount = 94, answeredCount = 12),
+            state = HomeUiState(
+                isLoading = false,
+                questionCount = 94,
+                answeredCount = 12,
+                favoriteCount = 5,
+                categories = listOf("Childhood", "Faith", "General", "Intimate"),
+                matchingCount = 94,
+            ),
             onDrawQuestion = {},
         )
     }

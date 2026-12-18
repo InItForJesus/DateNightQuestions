@@ -6,10 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.initforjesus.datenightquestions.appContainer
-import com.initforjesus.datenightquestions.data.PickRules
+import com.initforjesus.datenightquestions.data.AppSettings
 import com.initforjesus.datenightquestions.data.Question
 import com.initforjesus.datenightquestions.data.QuestionRepository
 import com.initforjesus.datenightquestions.data.SettingsRepository
+import com.initforjesus.datenightquestions.data.matching
 import com.initforjesus.datenightquestions.data.pickQuestion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,7 +48,7 @@ class QuestionViewModel(
             _uiState.value = try {
                 questions = repository.getAllQuestions()
                 val firstSettings = settings.filterNotNull().first()
-                QuestionUiState(isLoading = false, question = pick(null, firstSettings.pickRules))
+                QuestionUiState(isLoading = false, question = pick(null, firstSettings))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -56,8 +57,20 @@ class QuestionViewModel(
         }
     }
 
-    private fun pick(previous: Question?, rules: PickRules = settings.value?.pickRules ?: PickRules()) =
-        pickQuestion(questions, previous, rules, now = repository.now())
+    private fun pick(previous: Question?, appSettings: AppSettings? = settings.value): Question? {
+        val current = appSettings ?: AppSettings()
+        return pickQuestion(
+            questions = questions.matching(current.filter),
+            previous = previous,
+            rules = current.pickRules,
+            now = repository.now(),
+        )
+    }
+
+    private fun replace(updated: Question) {
+        questions = questions.map { if (it.id == updated.id) updated else it }
+        _uiState.update { if (it.question?.id == updated.id) it.copy(question = updated) else it }
+    }
 
     fun nextQuestion() {
         _uiState.update { it.copy(question = pick(it.question), isAnswered = false) }
@@ -68,8 +81,7 @@ class QuestionViewModel(
         val state = _uiState.value
         val question = state.question ?: return
         if (state.isAnswered) return nextQuestion()
-        val skipped = question.copy(skipCount = question.skipCount + 1)
-        questions = questions.map { if (it.id == question.id) skipped else it }
+        replace(question.copy(skipCount = question.skipCount + 1))
         nextQuestion()
         viewModelScope.launch { repository.skip(question) }
     }
@@ -77,13 +89,22 @@ class QuestionViewModel(
     fun markAnswered() {
         val question = _uiState.value.question ?: return
         if (_uiState.value.isAnswered) return
+        replace(question.copy(lastAnsweredAt = repository.now(), skipCount = 0))
         _uiState.update { it.copy(isAnswered = true) }
-        viewModelScope.launch {
-            val answeredAt = repository.markAnswered(question)
-            val updated = question.copy(lastAnsweredAt = answeredAt, skipCount = 0)
-            questions = questions.map { if (it.id == question.id) updated else it }
-            _uiState.update { if (it.question?.id == question.id) it.copy(question = updated) else it }
-        }
+        viewModelScope.launch { repository.markAnswered(question) }
+    }
+
+    /** Marks the shown question answered and moves straight on, as a swipe does. */
+    fun answerAndNext() {
+        markAnswered()
+        nextQuestion()
+    }
+
+    fun toggleFavorite() {
+        val question = _uiState.value.question ?: return
+        val favorite = !question.isFavorite
+        replace(question.copy(isFavorite = favorite))
+        viewModelScope.launch { repository.setFavorite(question, favorite) }
     }
 
     companion object {

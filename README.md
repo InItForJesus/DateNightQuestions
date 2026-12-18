@@ -2,7 +2,7 @@
 
 An Android app that shows a random conversation question for couples, with its category and source.
 
-The app is being rebuilt in Kotlin and Jetpack Compose. Phase 3 is in place:
+The app is being rebuilt in Kotlin and Jetpack Compose. Phase 4 is in place:
 
 - Questions live in a Room database seeded from the 94 built-in starter questions on first launch.
 - Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
@@ -10,8 +10,12 @@ The app is being rebuilt in Kotlin and Jetpack Compose. Phase 3 is in place:
   questions come up less often.
 - Add, edit and delete your own questions under Manage questions.
 - Settings for repeats, skip weighting, light or dark theme and wallpaper colors; an About screen.
+- Choose which categories to draw from on the home screen, or draw from favorites only.
+- Heart a question to favorite it, share it as text, and swipe the card right (answered) or
+  left (skip).
+- History lists answered questions with their dates and can be cleared.
 
-Later phases add category filters, favorites, history and sharing.
+Later phases add question pack import and export, reminders and backup.
 
 ## Requirements
 
@@ -38,7 +42,7 @@ GitHub Actions runs all three on every pull request and uploads the debug APK as
 | `app/src/main/assets/initialdata.json` | Starter question pack: sources, categories and questions |
 | `app/src/main/java/.../data` | Question pack parsing, the question picker, question and settings repositories |
 | `app/src/main/java/.../data/db` | Room database, tables and queries |
-| `app/src/main/java/.../ui` | Compose screens (home, question, manage, settings, about), view models, navigation and theme |
+| `app/src/main/java/.../ui` | Compose screens (home, question, history, manage, settings, about), view models, navigation and theme |
 | `app/schemas` | Exported Room database schemas, one file per database version |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 

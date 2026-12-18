@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 private const val SELECT_QUESTIONS = """
     SELECT q.id, q.text, q.category, s.name AS sourceName, s.url AS sourceUrl,
-           q.lastAnsweredAt, q.skipCount, q.isCustom
+           q.lastAnsweredAt, q.skipCount, q.isCustom, q.isFavorite
     FROM questions q LEFT JOIN sources s ON s.id = q.sourceId
 """
 
@@ -34,6 +34,10 @@ interface QuestionDao {
     @Query("$SELECT_QUESTIONS ORDER BY q.isCustom DESC, q.text COLLATE NOCASE")
     fun observeAllQuestions(): Flow<List<Question>>
 
+    /** Answered questions, most recent first. */
+    @Query("$SELECT_QUESTIONS WHERE q.lastAnsweredAt IS NOT NULL ORDER BY q.lastAnsweredAt DESC")
+    fun observeAnsweredQuestions(): Flow<List<Question>>
+
     @Query("$SELECT_QUESTIONS WHERE q.id = :id")
     suspend fun getQuestion(id: Long): Question?
 
@@ -45,6 +49,13 @@ interface QuestionDao {
 
     @Query("UPDATE questions SET lastAnsweredAt = :answeredAt, skipCount = 0 WHERE id = :id")
     suspend fun markAnswered(id: Long, answeredAt: Long)
+
+    /** Forgets every answered date, so all questions count as new again. */
+    @Query("UPDATE questions SET lastAnsweredAt = NULL")
+    suspend fun clearAnswered()
+
+    @Query("UPDATE questions SET isFavorite = :favorite WHERE id = :id")
+    suspend fun setFavorite(id: Long, favorite: Boolean)
 
     @Query("UPDATE questions SET skipCount = skipCount + 1 WHERE id = :id")
     suspend fun incrementSkipCount(id: Long)
