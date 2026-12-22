@@ -25,7 +25,7 @@ class QuestionRepositoryTest {
     """.trimIndent()
 
     @Test
-    fun seedsStarterQuestionsOnlyOnce() = runTest {
+    fun readsTheStarterPackOnlyOnce() = runTest {
         val dao = FakeQuestionDao()
         var loads = 0
         val repository = QuestionRepository(dao, loadStarterPack = { loads++; pack })
@@ -119,31 +119,41 @@ class QuestionRepositoryTest {
     }
 
     @Test
-    fun exportThenImportRoundTrips() = runTest {
-        val source = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
-        source.ensureStarterQuestions()
-        source.saveCustomQuestion(null, "Mine?", "Travel")
-        val exported = source.exportPack()
+    fun appUpdateAddsNewStarterQuestionsAndKeepsEverythingElse() = runTest {
+        val dao = FakeQuestionDao()
+        val before = QuestionRepository(dao, loadStarterPack = { pack }, clock = { 5_000L })
+        val (first, second) = before.getAllQuestions()
+        before.markAnswered(first)
+        before.setFavorite(first, true)
+        before.skip(second)
+        before.saveCustomQuestion(null, "third?", "Travel")
+        val kept = before.getAllQuestions()
 
-        val parsed = parseQuestionPack(exported)
-        assertEquals(listOf("S1", MY_QUESTIONS_SOURCE_ID), parsed.sources.map { it.id })
-        assertEquals(listOf("General", "Travel"), parsed.categories)
+        val biggerPack = """
+            {
+              "allowedSources": [{"sourceID": "S1", "sourceName": "Source One"}, {"sourceID": "S2", "sourceName": "New"}],
+              "data": [
+                {"sourceID": "S1", "categories": [
+                  {"category": "General", "questions": ["First?", "Second?"]}
+                ]},
+                {"sourceID": "S2", "categories": [
+                  {"category": "Dreams", "questions": ["Third?", "Fourth?"]}
+                ]}
+              ]
+            }
+        """.trimIndent()
+        val after = QuestionRepository(dao, loadStarterPack = { biggerPack })
+        val questions = after.getAllQuestions()
 
-        val target = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
-        target.ensureStarterQuestions()
-        assertEquals(ImportResult.Imported(added = 1, alreadyThere = 2), target.importPack(exported))
-        val imported = target.allQuestions.first().single { it.text == "Mine?" }
-        assertEquals(true, imported.isCustom)
-        assertEquals("Travel", imported.category)
-        assertEquals(MY_QUESTIONS_SOURCE_NAME, imported.sourceName)
-    }
-
-    @Test
-    fun importRejectsFilesThatArentPacks() = runTest {
-        val repository = QuestionRepository(FakeQuestionDao(), loadStarterPack = { pack })
-        assertEquals(ImportResult.Invalid, repository.importPack("not json"))
-        assertEquals(ImportResult.Invalid, repository.importPack("""{"data": []}"""))
-        assertEquals(ImportResult.Invalid, repository.importPack("""{"data": "oops"}"""))
+        // "Third?" is left out because the user already wrote it, in different case.
+        assertEquals(kept, questions.dropLast(1))
+        val added = questions.last()
+        assertEquals("Fourth?", added.text)
+        assertEquals("Dreams", added.category)
+        assertEquals("New", added.sourceName)
+        assertEquals(false, added.isCustom)
+        assertEquals(null, added.lastAnsweredAt)
+        assertEquals(listOf("Dreams", "General", "Travel"), after.categories.first())
     }
 }
 
@@ -157,7 +167,6 @@ private class FakeQuestionDao : QuestionDao {
         val source = sourceId?.let(sources::get)
         return Question(
             id, text, category, source?.name, source?.url, lastAnsweredAt, skipCount, isCustom, isFavorite,
-            sourceId,
         )
     }
 
@@ -166,9 +175,7 @@ private class FakeQuestionDao : QuestionDao {
     override fun observeAnsweredCount(): Flow<Int> =
         questions.map { rows -> rows.count { it.lastAnsweredAt != null } }
 
-    override suspend fun questionCount(): Int = questions.value.size
-
-    override suspend fun starterQuestionCount(): Int = questions.value.count { !it.isCustom }
+    override suspend fun getQuestionTexts(): List<String> = questions.value.map { it.text }
 
     override suspend fun getAllQuestions(): List<Question> = questions.value.map { it.toQuestion() }
 

@@ -4,6 +4,10 @@
       "sourceID":"TheRomanticVineyard",
       "sourceName":"The Romantic Vineyard",
       "sourceURL":"https://theromanticvineyard.com/"
+    },
+    {
+      "sourceID":"DateNightQuestions",
+      "sourceName":"Date Night Questions"
     }
   ],
   "allowedCategories":[
@@ -128,6 +132,81 @@
             "In what way would you like to grow in your walk with God this year?",
             "What do you think God is doing in our marriage right now?",
             "How is your soul?"
+          ]
+        }
+      ]
+    },
+    {
+      "sourceID": "DateNightQuestions",
+      "categories": [
+        {
+          "category": "General",
+          "questions": [
+            "When did you last feel that we were truly on the same team?",
+            "What small thing could I do this week to lighten your load?",
+            "What ordinary moment with me do you hope you never forget?",
+            "What is something we used to do together that you’d like to bring back?",
+            "What made you laugh the hardest this past month?",
+            "If we had a whole Saturday with no plans and no phones, how would you want to spend it?",
+            "What is a tradition you’d love for us to start?",
+            "When you’ve had a hard day, what helps most: a listening ear, a hug, advice or some quiet?",
+            "What have we come through together that made us stronger?",
+            "What is something I do well that I may not see in myself?",
+            "What is a decision we made together that you’re especially glad about?",
+            "What is one thing you’d like us to learn together this year?",
+            "If you wrote me a thank-you note tonight, what would it say?",
+            "How do you like to be encouraged when you’re unsure of yourself?",
+            "What is something you’ve changed your mind about since we got married?",
+            "Who could we bless with a meal, a visit or a note this month?",
+            "When we disagree, what helps you feel heard?",
+            "What meal, song or smell always makes you think of us?",
+            "What would you like our home to feel like to the people who visit?",
+            "What are you most looking forward to in the next few months?"
+          ]
+        },
+        {
+          "category": "Childhood",
+          "questions": [
+            "What did your family do well that you’d like us to carry on?",
+            "What did a perfect summer day look like when you were ten?",
+            "What game or toy could keep you busy for hours?",
+            "What did you want to be when you grew up, and what drew you to it?",
+            "What was dinnertime like in your house growing up?",
+            "Which grandparent or older relative shaped you most, and how?",
+            "What used to get you into trouble as a kid?",
+            "Which childhood Christmas or birthday do you remember best?",
+            "Who comforted you when you were upset as a child, and how did they do it?",
+            "What is something you believed as a child that makes you smile now?"
+          ]
+        },
+        {
+          "category": "Intimate",
+          "questions": [
+            "What helps you feel close to me before we ever touch?",
+            "When do you feel most desired by me?",
+            "What kind of kiss or embrace makes you feel most loved?",
+            "What could we change about our evenings to make more room for closeness?",
+            "What is something I wear, say or do that you find attractive?",
+            "Is there anything about our physical intimacy that you’d like to talk about but haven’t known how to bring up?",
+            "What romantic evening or getaway of ours would you love to repeat?",
+            "How can I help you feel safe and cherished when we’re alone together?"
+          ]
+        },
+        {
+          "category": "Faith",
+          "questions": [
+            "Where have you seen God’s faithfulness in our marriage this year?",
+            "Which Bible verse or story has stayed with you lately, and why?",
+            "What prayer has God answered in a way you didn’t expect?",
+            "What would help us pray together more often?",
+            "When do you feel closest to God?",
+            "Which fruit of the Spirit would you most like to see grow in you right now?",
+            "Who first showed you what it looks like to follow Jesus?",
+            "Which hymn or worship song speaks to you most, and what does it bring to mind?",
+            "What are you finding hard to trust God with at the moment?",
+            "How could the two of us serve together at church or in our community?",
+            "When has my forgiveness or patience shown you something about God’s grace?",
+            "What do you hope people learn about God from watching our marriage?"
           ]
         }
       ]

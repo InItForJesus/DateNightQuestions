@@ -4,7 +4,7 @@ An Android app that shows a random conversation question for couples, with its c
 
 Version 3.0 is a full rebuild in Kotlin and Jetpack Compose:
 
-- Questions live in a Room database seeded from the 94 built-in starter questions on first launch.
+- Questions live in a Room database seeded from the 144 built-in questions.
 - Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
   question has been used (or for 30 days, 90 days or a year, set in Settings), and often-skipped
   questions come up less often.
@@ -16,7 +16,7 @@ Version 3.0 is a full rebuild in Kotlin and Jetpack Compose:
   vibrates when letting go will count. Until the first swipe, the card wiggles once and a hint
   line explains the gesture.
 - History lists answered questions with their dates and can be cleared.
-- Import and export question packs (JSON, same format as below) from Manage questions.
+- App updates can bring new built-in questions; see "Adding built-in questions" below.
 - An optional weekly date-night reminder, set in Settings.
 - Questions, history and settings are included in Android backup and device-to-device transfer.
 
@@ -57,7 +57,16 @@ uploads the debug APK as a build artifact. Pushing a `v*` tag builds a signed bu
 | `docs/store` | Play Store icon, feature graphic and listing text |
 | `gradle/libs.versions.toml` | All dependency and plugin versions |
 
-## Question pack format
+## Adding built-in questions
+
+Add them to `app/src/main/assets/initialdata.json` in the format below and release an update.
+The next time each person opens the app, questions they don't have yet are added. Their own
+questions, favorites and history stay as they are.
+
+Only add questions to the file. Rewording a question that has already been released adds the new
+wording next to the old one, and removing one doesn't remove it from phones that already have it.
+
+### Question pack format
 
 ```json
 {
@@ -71,4 +80,5 @@ uploads the debug APK as a build artifact. Pushing a `v*` tag builds a signed bu
 }
 ```
 
-Starter questions are used with permission from [The Romantic Vineyard](https://theromanticvineyard.com/).
+94 of the built-in questions are used with permission from
+[The Romantic Vineyard](https://theromanticvineyard.com/). The rest were written for this app.
