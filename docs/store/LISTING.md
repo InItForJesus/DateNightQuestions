@@ -33,7 +33,7 @@ never feels repetitive.
 
 Private by design: no account, no ads and no tracking. Everything stays on your phone.
 
-Starter questions are used with permission from The Romantic Vineyard.
+Some built-in questions are used with permission from The Romantic Vineyard. The rest were written for Date Night Questions.
 
 ## Graphics
 

@@ -49,7 +49,7 @@
     <string name="add_question">Add question</string>
     <string name="edit_question">Edit question</string>
     <string name="your_questions">Your questions (%1$d)</string>
-    <string name="starter_questions">Starter questions (%1$d)</string>
+    <string name="starter_questions">Built-in questions (%1$d)</string>
     <string name="no_custom_questions">Questions you add show up here. You can edit or delete them any time.</string>
     <string name="delete_question_title">Delete this question?</string>
     <string name="delete">Delete</string>
@@ -96,6 +96,6 @@
     <string name="about">About</string>
     <string name="version">Version %1$s</string>
     <string name="about_description">Conversation starters for date night. Draw a question, talk it through, and mark it answered.</string>
-    <string name="about_credit">Starter questions are used with permission from The Romantic Vineyard.</string>
+    <string name="about_credit">Some built-in questions are used with permission from The Romantic Vineyard. The rest were written for Date Night Questions.</string>
     <string name="about_visit_source">Visit The Romantic Vineyard</string>
 </resources>

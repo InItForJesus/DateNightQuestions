@@ -4,7 +4,7 @@ An Android app that shows a random conversation question for couples, with its c
 
 Version 3.0 is a full rebuild in Kotlin and Jetpack Compose:
 
-- Questions live in a Room database seeded from the 94 built-in starter questions.
+- Questions live in a Room database seeded from the 144 built-in questions.
 - Draw a question, then mark it Answered or Skip it. Answered questions stay away until every
   question has been used (or for 30 days, 90 days or a year, set in Settings), and often-skipped
   questions come up less often.
@@ -80,4 +80,5 @@ wording next to the old one, and removing one doesn't remove it from phones that
 }
 ```
 
-Starter questions are used with permission from [The Romantic Vineyard](https://theromanticvineyard.com/).
+94 of the built-in questions are used with permission from
+[The Romantic Vineyard](https://theromanticvineyard.com/). The rest were written for this app.

@@ -56,7 +56,11 @@ class QuestionPackTest {
         // Unit tests run with the module directory as the working directory.
         val json = File("src/main/assets/initialdata.json").readText()
         val seed = parseQuestionPack(json).toSeed()
-        assertTrue("expected the starter questions, got ${seed.questions.size}", seed.questions.size >= 90)
+        assertEquals(
+            mapOf("TheRomanticVineyard" to 94, "DateNightQuestions" to 50),
+            seed.questions.groupingBy { it.sourceId }.eachCount(),
+        )
+        assertEquals(seed.questions.size, seed.questions.distinctBy { it.text.lowercase() }.size)
         assertEquals(
             setOf("General", "Faith", "Childhood", "Intimate"),
             seed.categories.map { it.name }.toSet(),
