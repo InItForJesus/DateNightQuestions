@@ -92,22 +92,6 @@
     <string name="reminder_title">It\'s date night</string>
     <string name="reminder_text">Open the app and draw a question to get the conversation going.</string>
 
-    <!-- Import and export -->
-    <string name="import_questions">Import questions</string>
-    <string name="export_questions">Export questions</string>
-    <string name="export_file_name">date-night-questions.json</string>
-    <plurals name="imported_questions">
-        <item quantity="one">Added %1$d question.</item>
-        <item quantity="other">Added %1$d questions.</item>
-    </plurals>
-    <plurals name="already_there">
-        <item quantity="one">%1$d was already there.</item>
-        <item quantity="other">%1$d were already there.</item>
-    </plurals>
-    <string name="import_invalid">That file isn\'t a question pack.</string>
-    <string name="export_done">Questions exported.</string>
-    <string name="file_error">The file couldn\'t be read or written.</string>
-
     <!-- About -->
     <string name="about">About</string>
     <string name="version">Version %1$s</string>

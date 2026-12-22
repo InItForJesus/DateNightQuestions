@@ -25,8 +25,8 @@ or left to skip.
 never feels repetitive.
 • Pick the categories you are in the mood for: General, Childhood, Faith and Intimate.
 • Heart the questions you love and draw from your favorites.
-• Add your own questions, edit any question, and import or export question packs to swap with
-friends.
+• Add your own questions, and edit or delete them any time.
+• Get new built-in questions with app updates. Your own questions and history stay put.
 • Look back at the questions you have answered and when.
 • Set an optional weekly reminder for date night.
 • Light and dark themes, with colors that can match your wallpaper.

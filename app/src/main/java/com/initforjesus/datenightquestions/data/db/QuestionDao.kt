@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 private const val SELECT_QUESTIONS = """
     SELECT q.id, q.text, q.category, s.name AS sourceName, s.url AS sourceUrl,
-           q.lastAnsweredAt, q.skipCount, q.isCustom, q.isFavorite, q.sourceId
+           q.lastAnsweredAt, q.skipCount, q.isCustom, q.isFavorite
     FROM questions q LEFT JOIN sources s ON s.id = q.sourceId
 """
 
@@ -24,11 +24,8 @@ interface QuestionDao {
     @Query("SELECT COUNT(*) FROM questions WHERE lastAnsweredAt IS NOT NULL")
     fun observeAnsweredCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM questions")
-    suspend fun questionCount(): Int
-
-    @Query("SELECT COUNT(*) FROM questions WHERE isCustom = 0")
-    suspend fun starterQuestionCount(): Int
+    @Query("SELECT text FROM questions")
+    suspend fun getQuestionTexts(): List<String>
 
     @Query("$SELECT_QUESTIONS ORDER BY q.id")
     suspend fun getAllQuestions(): List<Question>
@@ -89,17 +86,6 @@ interface QuestionDao {
         insertSources(seed.sources)
         insertCategories(seed.categories)
         insertQuestions(seed.questions)
-    }
-
-    /**
-     * Adds an imported pack's questions as the user's own, so they can be edited and deleted.
-     * Questions already in the database are skipped.
-     */
-    @Transaction
-    suspend fun insertImported(seed: PackSeed) {
-        insertSources(seed.sources)
-        insertCategories(seed.categories)
-        insertQuestions(seed.questions.map { it.copy(isCustom = true) })
     }
 
     /** Adds or changes one of the user's own questions, creating its category if needed. */

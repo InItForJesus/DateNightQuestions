@@ -1,6 +1,6 @@
 # Privacy policy for Date Night Questions
 
-_Last updated: December 18, 2026_
+_Last updated: December 22, 2026_
 
 Date Night Questions is an Android app that shows conversation questions for couples. This
 policy explains what the app does with your information.
@@ -25,10 +25,10 @@ under their own terms; the developer cannot see it.
 You can delete it at any time: clear history in the app, delete your own questions, or uninstall
 the app, which removes all of its data from the phone.
 
-## Sharing and exporting
+## Sharing
 
-When you share a question or export a question pack, the app hands the text or file to the app
-or location you choose. Nothing is sent anywhere unless you choose to do so.
+When you share a question, the app hands the text to the app you choose. Nothing is sent
+anywhere unless you choose to do so.
 
 ## Notifications
 

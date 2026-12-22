@@ -5,21 +5,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The outcome of importing a question pack. */
-sealed interface ImportResult {
-    data class Imported(val added: Int, val alreadyThere: Int) : ImportResult
-    /** The file isn't a question pack. */
-    data object Invalid : ImportResult
-}
-
 /** The outcome of saving one of the user's own questions. */
 enum class SaveResult { Saved, BlankText, BlankCategory, Duplicate }
 
 /**
  * The app's single source of questions.
  *
- * @param loadStarterPack reads the built-in pack's JSON. It runs only on first launch, or if
- *   every starter question has been removed.
+ * @param loadStarterPack reads the built-in pack's JSON. It runs once each time the app starts.
  * @param clock the current time in epoch milliseconds.
  */
 class QuestionRepository(
@@ -28,6 +20,7 @@ class QuestionRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val seedLock = Mutex()
+    private var starterPackChecked = false
 
     val questionCount: Flow<Int> = dao.observeQuestionCount()
     val answeredCount: Flow<Int> = dao.observeAnsweredCount()
@@ -37,11 +30,18 @@ class QuestionRepository(
 
     fun now(): Long = clock()
 
-    /** Loads the starter questions into the database if they aren't there yet. */
+    /**
+     * Adds any built-in questions that aren't in the database yet: all of them on first launch,
+     * and the new ones after an app update. Questions already there, including the user's own,
+     * keep their text, favorites and history.
+     */
     suspend fun ensureStarterQuestions() = seedLock.withLock {
-        if (dao.starterQuestionCount() == 0) {
-            dao.insertSeed(parseQuestionPack(loadStarterPack()).toSeed())
-        }
+        if (starterPackChecked) return@withLock
+        val seed = parseQuestionPack(loadStarterPack()).toSeed()
+        val existing = dao.getQuestionTexts().mapTo(mutableSetOf()) { it.lowercase() }
+        val missing = seed.questions.filter { it.text.lowercase() !in existing }
+        if (missing.isNotEmpty()) dao.insertSeed(seed.copy(questions = missing))
+        starterPackChecked = true
     }
 
     suspend fun getAllQuestions(): List<Question> {
@@ -83,22 +83,4 @@ class QuestionRepository(
     }
 
     suspend fun deleteCustomQuestion(id: Long) = dao.deleteCustomQuestion(id)
-
-    /** Every question as a pack, in the same format as the starter pack. */
-    suspend fun exportPack(): String = encodeQuestionPack(getAllQuestions().toPack())
-
-    /** Adds the questions in [json] as the user's own. Questions already there are skipped. */
-    suspend fun importPack(json: String): ImportResult {
-        val seed = try {
-            parseQuestionPack(json).toSeed()
-        } catch (e: IllegalArgumentException) {
-            // kotlinx.serialization reports bad JSON and wrong shapes this way.
-            return ImportResult.Invalid
-        }
-        if (seed.questions.isEmpty()) return ImportResult.Invalid
-        val before = dao.questionCount()
-        dao.insertImported(seed)
-        val added = dao.questionCount() - before
-        return ImportResult.Imported(added = added, alreadyThere = seed.questions.size - added)
-    }
 }

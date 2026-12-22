@@ -1,7 +1,5 @@
 package com.initforjesus.datenightquestions.ui.manage
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,8 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,12 +16,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,25 +45,13 @@ fun ManageQuestionsRoute(
     viewModel: ManageQuestionsViewModel = viewModel(factory = ManageQuestionsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(viewModel::importFrom)
-    }
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri -> uri?.let(viewModel::exportTo) }
-    val exportName = stringResource(R.string.export_file_name)
 
     ManageQuestionsScreen(
         state = state,
-        message = message,
-        onMessageShown = viewModel::messageShown,
         onBack = onBack,
         onAddQuestion = onAddQuestion,
         onEditQuestion = onEditQuestion,
         onDeleteQuestion = viewModel::delete,
-        onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-        onExport = { exportLauncher.launch(exportName) },
     )
 }
 
@@ -82,19 +62,7 @@ fun ManageQuestionsScreen(
     onAddQuestion: () -> Unit,
     onEditQuestion: (Question) -> Unit,
     onDeleteQuestion: (Question) -> Unit,
-    message: PackMessage? = null,
-    onMessageShown: () -> Unit = {},
-    onImport: () -> Unit = {},
-    onExport: () -> Unit = {},
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val messageText = message?.let { packMessageText(it) }
-    LaunchedEffect(message) {
-        if (messageText != null) {
-            snackbarHostState.showSnackbar(messageText)
-            onMessageShown()
-        }
-    }
     var pendingDelete by remember { mutableStateOf<Question?>(null) }
 
     pendingDelete?.let { question ->
@@ -118,13 +86,8 @@ fun ManageQuestionsScreen(
 
     Scaffold(
         topBar = {
-            BackTopBar(
-                title = stringResource(R.string.manage_questions),
-                onBack = onBack,
-                actions = { PackMenu(onImport, onExport) },
-            )
+            BackTopBar(title = stringResource(R.string.manage_questions), onBack = onBack)
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAddQuestion,
@@ -171,45 +134,6 @@ fun ManageQuestionsScreen(
             items(state.starter, key = { it.id }) { question -> QuestionRow(question) }
         }
     }
-}
-
-@Composable
-private fun PackMenu(onImport: () -> Unit, onExport: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more_options))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.import_questions)) },
-                onClick = {
-                    expanded = false
-                    onImport()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.export_questions)) },
-                onClick = {
-                    expanded = false
-                    onExport()
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun packMessageText(message: PackMessage): String = when (message) {
-    is PackMessage.Imported -> if (message.alreadyThere == 0) {
-        pluralStringResource(R.plurals.imported_questions, message.added, message.added)
-    } else {
-        pluralStringResource(R.plurals.imported_questions, message.added, message.added) + " " +
-            pluralStringResource(R.plurals.already_there, message.alreadyThere, message.alreadyThere)
-    }
-    PackMessage.InvalidFile -> stringResource(R.string.import_invalid)
-    PackMessage.Exported -> stringResource(R.string.export_done)
-    PackMessage.FileError -> stringResource(R.string.file_error)
 }
 
 @Composable
